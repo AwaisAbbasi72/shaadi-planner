@@ -136,10 +136,10 @@ const SALAMI: [string, number, string | null][] = [
 export function makeDemo(): WeddingBundle {
   const created = at(-40, 21)
   const events: WeddingEvent[] = [
-    { id: 'demo-ev-dholki', wedding_id: WID, name: 'Dholki', starts_at: iso(at(16, 20)), venue: 'Ghar, Model Town', venue_type: 'home', sort: 0 },
-    { id: 'demo-ev-mehndi', wedding_id: WID, name: 'Mehndi', starts_at: iso(at(29, 19, 30)), venue: 'Roof, Model Town house', venue_type: 'roof', sort: 1 },
-    { id: 'demo-ev-baraat', wedding_id: WID, name: 'Baraat', starts_at: iso(at(31, 19)), venue: 'Royal Palm, Canal Road', venue_type: 'hall', sort: 2 },
-    { id: 'demo-ev-walima', wedding_id: WID, name: 'Walima', starts_at: iso(at(32, 20)), venue: 'Green Acres Farmhouse, Bedian Road', venue_type: 'farmhouse', sort: 3 },
+    { id: 'demo-ev-dholki', wedding_id: WID, name: 'Dholki', starts_at: iso(at(68, 20)), venue: 'Ghar, Model Town', venue_type: 'home', sort: 0 },
+    { id: 'demo-ev-mehndi', wedding_id: WID, name: 'Mehndi', starts_at: iso(at(81, 19, 30)), venue: 'Roof, Model Town house', venue_type: 'roof', sort: 1 },
+    { id: 'demo-ev-baraat', wedding_id: WID, name: 'Baraat', starts_at: iso(at(83, 19)), venue: 'Royal Palm, Canal Road', venue_type: 'hall', sort: 2 },
+    { id: 'demo-ev-walima', wedding_id: WID, name: 'Walima', starts_at: iso(at(84, 20)), venue: 'Green Acres Farmhouse, Bedian Road', venue_type: 'farmhouse', sort: 3 },
   ]
   const [dholki, mehndi, baraat, walima] = events
   const goldRate = 468500
@@ -225,8 +225,8 @@ export function makeDemo(): WeddingBundle {
       couple_names: 'Ayesha & Hamza',
       city: 'Lahore',
       total_budget: 7500000,
-      monthly_income: 450000,
-      saved_so_far: 3200000,
+      monthly_income: 600000,
+      saved_so_far: 5400000,
       gold_rate_per_tola: goldRate,
       created_at: iso(created),
     },

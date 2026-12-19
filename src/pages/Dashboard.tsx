@@ -204,7 +204,7 @@ export default function Dashboard() {
         </Card>
 
         {/* Loans due soon */}
-        <Card i={7} label="Loans due soon" className="lg:col-span-6">
+        <Card i={7} label="Loans due soon" to="budget?view=loans" className="lg:col-span-6">
           {dueSoon.length === 0 ? (
             <p className="mt-2 text-ink/70">No loans due. Shukar!</p>
           ) : (

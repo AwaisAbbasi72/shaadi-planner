@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { Guest, Invite, NewWedding, PublicInvite, RsvpReply, Template, WeddingBundle } from './types'
+import type { BudgetItem, Guest, Invite, Loan, NewWedding, PublicInvite, RsvpReply, Template, Wedding, WeddingBundle } from './types'
 
 function fail(error: { message: string }): never {
   throw new Error(error.message)
@@ -83,4 +83,37 @@ export async function submitRsvp(inviteToken: string, reply: RsvpReply): Promise
   })
   if (error) fail(error)
   return data as RsvpReply & { rsvp_at: string }
+}
+
+// ---------- Wedding settings, budget and loans (admin token) ----------
+
+export type WeddingPatch = Partial<Pick<Wedding, 'total_budget' | 'monthly_income' | 'saved_so_far' | 'gold_rate_per_tola'>>
+
+/** Only the keys given are changed. A new gold rate also re-prices gold items on the server. */
+export async function updateWedding(adminToken: string, patch: WeddingPatch): Promise<Wedding> {
+  const { data, error } = await supabase().rpc('update_wedding', { p_admin_token: adminToken, payload: patch })
+  if (error) fail(error)
+  return data as Wedding
+}
+
+export async function upsertBudgetItem(adminToken: string, item: Partial<BudgetItem>): Promise<BudgetItem> {
+  const { data, error } = await supabase().rpc('upsert_budget_item', { p_admin_token: adminToken, payload: item })
+  if (error) fail(error)
+  return data as BudgetItem
+}
+
+export async function deleteBudgetItem(adminToken: string, id: string): Promise<void> {
+  const { error } = await supabase().rpc('delete_budget_item', { p_admin_token: adminToken, p_id: id })
+  if (error) fail(error)
+}
+
+export async function upsertLoan(adminToken: string, loan: Partial<Loan>): Promise<Loan> {
+  const { data, error } = await supabase().rpc('upsert_loan', { p_admin_token: adminToken, payload: loan })
+  if (error) fail(error)
+  return data as Loan
+}
+
+export async function deleteLoan(adminToken: string, id: string): Promise<void> {
+  const { error } = await supabase().rpc('delete_loan', { p_admin_token: adminToken, p_id: id })
+  if (error) fail(error)
 }
