@@ -5,59 +5,161 @@
   --color-gold: #C9A24B;
   --color-ivory: #FBF6EE;
   --color-ink: #2A1A1F;
+  --color-sage: #7B9B83;
+  --color-rose: #F3E4E5;
+  --color-dusk: #2E3A46;
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
 }
 
 html {
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
 }
 
 body {
-  @apply bg-ivory text-ink font-sans antialiased;
+  @apply text-ink font-sans antialiased;
+  background: var(--color-dusk);
   min-height: 100dvh;
+  overflow-x: hidden;
 }
 
-/* Tap feedback on pointer-down */
+/* ---------- Type ---------- */
+.display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-variation-settings: "SOFT" 50, "WONK" 0;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+.tabular { font-variant-numeric: tabular-nums; }
+.eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ---------- Tap feedback on pointer-down ---------- */
 .tap {
-  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms;
+  transition: transform 140ms cubic-bezier(0.2, 0, 0, 1), opacity 140ms;
 }
 .tap:active {
   transform: scale(0.97);
   opacity: 0.9;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .tap, .tap:active { transition: none; transform: none; }
+/* ---------- Glass (DESIGN.md §5) ---------- */
+/* Floating glass: warm tinted, blurred, 1px inner light border */
+.glass {
+  background: rgb(251 246 238 / 0.58);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.25),
+    0 1px 2px rgb(46 58 70 / 0.08),
+    0 12px 32px rgb(46 58 70 / 0.18);
+}
+/* Darker dusk glass for chrome (tab bar, rail) */
+.glass-dark {
+  background: rgb(46 58 70 / 0.5);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22), 0 10px 30px rgb(20 20 30 / 0.3);
+}
+/* Maroon glass for the countdown hero */
+.glass-maroon {
+  background: rgb(122 31 43 / 0.82);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18), 0 16px 40px rgb(122 31 43 / 0.35);
+}
+/* Readable surface for forms, numbers, lists, long text */
+.surface {
+  background: rgb(251 246 238 / 0.9);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.4),
+    0 1px 2px rgb(46 58 70 / 0.08),
+    0 12px 32px rgb(46 58 70 / 0.16);
 }
 
-/* Input field: solid, soft ring, maroon focus */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .surface { background: rgb(251 246 238 / 0.96); }
+  .glass-dark { background: rgb(46 58 70 / 0.95); }
+  .glass-maroon { background: var(--color-maroon); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .surface { background: var(--color-ivory); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass-dark { background: var(--color-dusk); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass-maroon { background: var(--color-maroon); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* ---------- Form fields ---------- */
 .field {
   background: #fff;
-  border-radius: 1rem;
-  box-shadow: inset 0 0 0 1px rgb(42 26 31 / 0.1);
+  border-radius: 1.25rem;
+  box-shadow: inset 0 0 0 1px rgb(42 26 31 / 0.12);
   transition: box-shadow 120ms ease-out;
 }
 .field:focus-within, .field:focus {
   box-shadow: inset 0 0 0 2px var(--color-maroon);
 }
 
-/* Rounded card with soft shadow */
-.card {
-  background: #fff;
-  border-radius: 1.5rem;
-  box-shadow: 0 1px 2px rgb(42 26 31 / 0.05), 0 8px 24px rgb(42 26 31 / 0.06);
+/* Pill buttons */
+/* Pill buttons (use together with .tap) */
+.btn-primary, .btn-glass {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  padding: 0 1.5rem;
+  font-weight: 600;
+}
+.btn-primary {
+  background: var(--color-maroon);
+  color: var(--color-ivory);
+  box-shadow: 0 8px 24px rgb(122 31 43 / 0.3);
+}
+.btn-primary:disabled { opacity: 0.4; }
+.btn-glass { color: var(--color-maroon); }
+
+/* ---------- Ambient motion (DESIGN.md §3): transform + opacity only ---------- */
+@keyframes sparkle-float {
+  0%   { transform: translate3d(0, 0, 0) scale(0.6); opacity: 0; }
+  20%  { opacity: 0.9; }
+  80%  { opacity: 0.7; }
+  100% { transform: translate3d(var(--dx, 8px), -60px, 0) scale(1); opacity: 0; }
+}
+.sparkle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #FFE7A8 0%, #C9A24B 55%, transparent 70%);
+  animation: sparkle-float var(--dur, 9s) ease-in-out var(--delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+@keyframes glow-pulse {
+  0%, 100% { opacity: 0.45; transform: scale(1); }
+  50%      { opacity: 0.8;  transform: scale(1.08); }
+}
+.lantern-glow {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgb(255 214 140 / 0.55) 0%, rgb(255 190 110 / 0.18) 45%, transparent 70%);
+  animation: glow-pulse 4.5s ease-in-out infinite;
 }
 
-/* Translucent chrome (header / tab bar); content scrolls under it */
-.material {
-  background: rgb(251 246 238 / 0.72);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+@media (prefers-reduced-motion: reduce) {
+  .tap, .tap:active { transition: none; transform: none; }
+  .sparkle, .lantern-glow { animation: none; }
+  .sparkle { opacity: 0; }
 }
 
-@media (prefers-reduced-transparency: reduce) {
-  .material { background: var(--color-ivory); -webkit-backdrop-filter: none; backdrop-filter: none; }
-}
-
-.tabular { font-variant-numeric: tabular-nums; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

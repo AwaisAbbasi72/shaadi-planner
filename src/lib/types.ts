@@ -84,6 +84,29 @@ export interface InviteStats {
   maybe: number
 }
 
+export interface LayoutItem {
+  id: string
+  sprite: string // id from public/planner/sprites.json
+  x: number // tiles
+  y: number // tiles
+  rot: 0 | 90
+}
+
+export interface LayoutShape {
+  kind: 'rect' | 'L'
+  w: number // tiles (1 tile = 2 ft)
+  d: number
+  cut?: { w: number; d: number } // L-shape: the top-right corner removed
+}
+
+export interface Layout {
+  id: string
+  event_id: string
+  shape: LayoutShape
+  items: LayoutItem[]
+  updated_at: string | null
+}
+
 export interface WeddingBundle {
   wedding: Wedding
   events: WeddingEvent[]
@@ -94,6 +117,7 @@ export interface WeddingBundle {
   invite_stats: InviteStats
   salami: Salami[]
   salami_total: number
+  layouts?: Layout[]
 }
 
 export interface NewEvent {

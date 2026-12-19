@@ -1,13 +1,18 @@
 import { Link } from 'react-router'
+import Backdrop from '../components/Backdrop'
+import ShaadiCompanion from '../components/ShaadiCompanion'
 
-export default function Placeholder({ title }: { title: string }) {
+export default function Placeholder({ title, message }: { title: string; message: string }) {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-6">
-      <h1 className="text-3xl font-bold tracking-tight text-maroon">{title}</h1>
-      <p className="text-ink/70">Coming in the next build step.</p>
-      <Link to="/" className="tap inline-flex min-h-11 items-center font-semibold text-maroon underline">
-        Back home
-      </Link>
+    <main className="flex min-h-dvh items-center justify-center px-4 py-10">
+      <Backdrop />
+      <section className="surface flex w-full max-w-md flex-col items-center gap-4 rounded-[2rem] p-8 text-center">
+        <ShaadiCompanion state="reassuring" size={112} eager say={message} bubble="bottom" />
+        <h1 className="display text-4xl font-semibold text-maroon">{title}</h1>
+        <Link to="/" className="tap btn-primary w-full">
+          Back home
+        </Link>
+      </section>
     </main>
   )
 }

@@ -14,7 +14,7 @@ export default defineConfig({
         name: 'Shaadi Planner',
         short_name: 'Shaadi',
         description: 'Plan your shaadi: events, budget, invites, salami and layout.',
-        theme_color: '#7A1F2B',
+        theme_color: '#2E3A46',
         background_color: '#FBF6EE',
         display: 'standalone',
         start_url: '/',
@@ -27,7 +27,7 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/index.html',
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webp}'],
       },
     }),
   ],

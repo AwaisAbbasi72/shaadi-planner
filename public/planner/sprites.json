@@ -1,0 +1,282 @@
+[
+ {
+  "id": "stage",
+  "label": "Stage",
+  "src": "/planner/stage.webp",
+  "px": [
+   327,
+   320
+  ],
+  "tilesW": 6,
+  "tilesD": 4,
+  "seats": 2,
+  "layer": "item",
+  "rotateTo": null
+ },
+ {
+  "id": "entrance-arch",
+  "label": "Marigold entrance arch",
+  "src": "/planner/entrance-arch.webp",
+  "px": [
+   218,
+   281
+  ],
+  "tilesW": 3,
+  "tilesD": 1,
+  "seats": 0,
+  "layer": "item",
+  "rotateTo": null
+ },
+ {
+  "id": "partition",
+  "label": "Carved partition",
+  "src": "/planner/partition.webp",
+  "px": [
+   202,
+   250
+  ],
+  "tilesW": 3,
+  "tilesD": 1,
+  "seats": 0,
+  "layer": "item",
+  "rotateTo": null
+ },
+ {
+  "id": "round-table-8",
+  "label": "Round table (8 chairs)",
+  "src": "/planner/round-table-8.webp",
+  "px": [
+   279,
+   220
+  ],
+  "tilesW": 4,
+  "tilesD": 4,
+  "seats": 8,
+  "layer": "item",
+  "rotateTo": null
+ },
+ {
+  "id": "buffet-table",
+  "label": "Buffet table",
+  "src": "/planner/buffet-table.webp",
+  "px": [
+   285,
+   207
+  ],
+  "tilesW": 4,
+  "tilesD": 2,
+  "seats": 0,
+  "layer": "item",
+  "rotateTo": null
+ },
+ {
+  "id": "food-counter",
+  "label": "Food counter",
+  "src": "/planner/food-counter.webp",
+  "px": [
+   212,
+   200
+  ],
+  "tilesW": 4,
+  "tilesD": 2,
+  "seats": 0,
+  "layer": "item",
+  "rotateTo": null
+ },
+ {
+  "id": "chair-a",
+  "label": "Chair",
+  "src": "/planner/chair-a.webp",
+  "px": [
+   109,
+   169
+  ],
+  "tilesW": 1,
+  "tilesD": 1,
+  "seats": 1,
+  "layer": "item",
+  "rotateTo": "chair-b"
+ },
+ {
+  "id": "sofa",
+  "label": "Sofa",
+  "src": "/planner/sofa.webp",
+  "px": [
+   214,
+   175
+  ],
+  "tilesW": 3,
+  "tilesD": 1,
+  "seats": 3,
+  "layer": "item",
+  "rotateTo": null
+ },
+ {
+  "id": "dj-booth",
+  "label": "DJ booth",
+  "src": "/planner/dj-booth.webp",
+  "px": [
+   255,
+   191
+  ],
+  "tilesW": 3,
+  "tilesD": 2,
+  "seats": 0,
+  "layer": "item",
+  "rotateTo": null
+ },
+ {
+  "id": "chair-b",
+  "label": "Chair (other facing)",
+  "src": "/planner/chair-b.webp",
+  "px": [
+   108,
+   151
+  ],
+  "tilesW": 1,
+  "tilesD": 1,
+  "seats": 1,
+  "layer": "item",
+  "rotateTo": "chair-a"
+ },
+ {
+  "id": "water-tank",
+  "label": "Water tank",
+  "src": "/planner/water-tank.webp",
+  "px": [
+   140,
+   157
+  ],
+  "tilesW": 2,
+  "tilesD": 2,
+  "seats": 0,
+  "layer": "item",
+  "rotateTo": null
+ },
+ {
+  "id": "stairs",
+  "label": "Stairs",
+  "src": "/planner/stairs.webp",
+  "px": [
+   167,
+   184
+  ],
+  "tilesW": 2,
+  "tilesD": 3,
+  "seats": 0,
+  "layer": "item",
+  "rotateTo": null
+ },
+ {
+  "id": "palm",
+  "label": "Potted palm",
+  "src": "/planner/palm.webp",
+  "px": [
+   132,
+   177
+  ],
+  "tilesW": 1,
+  "tilesD": 1,
+  "seats": 0,
+  "layer": "item",
+  "rotateTo": null
+ },
+ {
+  "id": "marigold-pot",
+  "label": "Marigold pot",
+  "src": "/planner/marigold-pot.webp",
+  "px": [
+   73,
+   106
+  ],
+  "tilesW": 1,
+  "tilesD": 1,
+  "seats": 0,
+  "layer": "item",
+  "rotateTo": null
+ },
+ {
+  "id": "tree",
+  "label": "Potted tree",
+  "src": "/planner/tree.webp",
+  "px": [
+   103,
+   175
+  ],
+  "tilesW": 1,
+  "tilesD": 1,
+  "seats": 0,
+  "layer": "item",
+  "rotateTo": null
+ },
+ {
+  "id": "flower-pot",
+  "label": "Flower pot",
+  "src": "/planner/flower-pot.webp",
+  "px": [
+   69,
+   79
+  ],
+  "tilesW": 1,
+  "tilesD": 1,
+  "seats": 0,
+  "layer": "item",
+  "rotateTo": null
+ },
+ {
+  "id": "fairy-lights",
+  "label": "Fairy lights",
+  "src": "/planner/fairy-lights.webp",
+  "px": [
+   98,
+   36
+  ],
+  "tilesW": 3,
+  "tilesD": 1,
+  "seats": 0,
+  "layer": "overhead",
+  "rotateTo": null
+ },
+ {
+  "id": "rose-pot",
+  "label": "Rose pot",
+  "src": "/planner/rose-pot.webp",
+  "px": [
+   52,
+   78
+  ],
+  "tilesW": 1,
+  "tilesD": 1,
+  "seats": 0,
+  "layer": "item",
+  "rotateTo": null
+ },
+ {
+  "id": "rug-a",
+  "label": "Rug",
+  "src": "/planner/rug-a.webp",
+  "px": [
+   123,
+   70
+  ],
+  "tilesW": 3,
+  "tilesD": 2,
+  "seats": 0,
+  "layer": "floor",
+  "rotateTo": "rug-b"
+ },
+ {
+  "id": "rug-b",
+  "label": "Rug (other facing)",
+  "src": "/planner/rug-b.webp",
+  "px": [
+   150,
+   85
+  ],
+  "tilesW": 3,
+  "tilesD": 2,
+  "seats": 0,
+  "layer": "floor",
+  "rotateTo": "rug-a"
+ }
+]

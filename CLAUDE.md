@@ -3,6 +3,8 @@
 Deadline: **Sun 20 Dec 2026, 10 PM PKT**. Aim to submit by **8 PM**.
 Rules: the app must open from a link in a browser. AI tools allowed. No code from before Thu 17 Dec 10 PM.
 
+> **DESIGN.md overrides the design sections of this file** ("Design: app UI", "Layout planner: pixel-art style", fonts and palette). Behaviour, data model and build order here still apply.
+
 ## How to work with me (Claude Code)
 - Do ONE build step at a time (see "Build order"). Stop when the step is done, deployed and working, and tell me what to test.
 - Keep changes small and focused. Don't refactor working code unless asked.

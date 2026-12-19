@@ -41,3 +41,50 @@ export function dismissBanner(token: string) {
     /* ignore */
   }
 }
+
+// ---- Setup questionnaire draft: closing the sheet never loses answers ----
+const DRAFT = 'shaadi.setupDraft'
+
+export function loadDraft<T>(): T | null {
+  try {
+    const raw = localStorage.getItem(DRAFT)
+    return raw ? (JSON.parse(raw) as T) : null
+  } catch {
+    return null
+  }
+}
+
+export function saveDraft(draft: unknown) {
+  try {
+    localStorage.setItem(DRAFT, JSON.stringify(draft))
+  } catch {
+    /* ignore */
+  }
+}
+
+export function clearDraft() {
+  try {
+    localStorage.removeItem(DRAFT)
+  } catch {
+    /* ignore */
+  }
+}
+
+// ---- "Ready to plan your own shaadi?" nudge: once per session ----
+const NUDGE = 'shaadi.demoNudgeShown'
+
+export function nudgeShown(): boolean {
+  try {
+    return sessionStorage.getItem(NUDGE) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function markNudgeShown() {
+  try {
+    sessionStorage.setItem(NUDGE, '1')
+  } catch {
+    /* ignore */
+  }
+}
