@@ -1,6 +1,8 @@
 import { Link } from 'react-router'
+import { listSaved } from '../lib/saved'
 
 export default function Landing() {
+  const saved = listSaved()
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-8 px-6 py-12">
       <div className="space-y-3">
@@ -13,6 +15,19 @@ export default function Landing() {
         </p>
       </div>
       <div className="flex flex-col gap-3">
+        {saved.map((w) => (
+          <Link
+            key={w.token}
+            to={`/w/${w.token}`}
+            className="tap card flex min-h-14 items-center justify-between gap-3 px-5 font-semibold"
+          >
+            <span className="min-w-0 truncate">
+              <span className="block text-xs font-semibold uppercase tracking-widest text-gold">Continue planning</span>
+              <span className="block truncate text-lg text-maroon">{w.names}</span>
+            </span>
+            <span aria-hidden className="text-ink/40">›</span>
+          </Link>
+        ))}
         <Link
           to="/new"
           className="tap flex min-h-12 items-center justify-center rounded-2xl bg-maroon px-6 text-lg font-semibold text-ivory shadow-lg shadow-maroon/20"
