@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { BudgetItem, Guest, Invite, Loan, NewWedding, PublicInvite, RsvpReply, Salami, Template, Wedding, WeddingBundle } from './types'
+import type { BudgetItem, Guest, Invite, Layout, LayoutItem, LayoutShape, Loan, NewWedding, PublicInvite, RsvpReply, Salami, Template, Wedding, WeddingBundle } from './types'
 
 function fail(error: { message: string }): never {
   throw new Error(error.message)
@@ -129,4 +129,17 @@ export async function upsertSalami(adminToken: string, entry: Partial<Salami>): 
 export async function deleteSalami(adminToken: string, id: string): Promise<void> {
   const { error } = await supabase().rpc('delete_salami', { p_admin_token: adminToken, p_id: id })
   if (error) fail(error)
+}
+
+// ---------- Layout planner (admin token, one layout per event) ----------
+
+export async function upsertLayout(adminToken: string, eventId: string, shape: LayoutShape, items: LayoutItem[]): Promise<Layout> {
+  const { data, error } = await supabase().rpc('upsert_layout', {
+    p_admin_token: adminToken,
+    p_event_id: eventId,
+    p_shape: shape,
+    p_items: items,
+  })
+  if (error) fail(error)
+  return data as Layout
 }

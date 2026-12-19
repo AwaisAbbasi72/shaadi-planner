@@ -248,27 +248,49 @@ export function makeDemo(): WeddingBundle {
   }
 }
 
-/** L-shaped roof (40 x 32 ft, top-right 16 x 12 ft cut out): stage, partition, lights and 60 chairs. */
+/**
+ * Mehndi on the L-shaped roof (40 x 32 ft, the back-right 16 x 12 ft cut out), laid out like
+ * design/reference/planner-mockup.png: stage at the back, DJ beside it, round tables front-left,
+ * a carved partition between the men's and women's sides, food along the right, marigold arch at the entrance.
+ * Seats: stage sofa 2 + 3 round tables x 8 + 34 chairs = 60. Footprints: see src/planner/geometry.ts.
+ */
 function roofLayout(): LayoutItem[] {
   const items: LayoutItem[] = []
   let n = 0
   const add = (sprite: string, x: number, y: number, rot: 0 | 90 = 0) => items.push({ id: `li${++n}`, sprite, x, y, rot })
-  add('stage', 3, 1)
-  add('rug-a', 4, 5)
-  // Partition down the middle: men on the left, women on the right
-  ;[7, 10, 13].forEach((y) => add('partition', 10, y, 90))
-  // 2 sections x 5 rows x 6 chairs = 60
-  for (let row = 0; row < 5; row++) {
-    for (let c = 0; c < 6; c++) {
-      add('chair-a', 2 + c, 8 + row)
-      add('chair-a', 12 + c, 8 + row)
-    }
-  }
-  ;[0, 3, 6, 9].forEach((x) => add('fairy-lights', x, 0))
-  ;[0, 3, 6, 9, 12, 15].forEach((x) => add('fairy-lights', x, 15))
-  add('entrance-arch', 14, 15)
-  add('stairs', 18, 12)
-  add('marigold-pot', 0, 6)
-  add('marigold-pot', 11, 6)
+  // Back of the roof
+  add('water-tank', 0, 0)
+  add('marigold-pot', 2, 0)
+  add('stairs', 0, 2)
+  add('stage', 3, 0)
+  add('palm', 9, 0)
+  add('dj-booth', 10, 0)
+  add('tree', 11, 4)
+  add('flower-pot', 0, 5)
+  add('rose-pot', 0, 7)
+  // Men's side (left): a short block of chairs facing the stage, the mehndi rug and three round tables
+  for (let row = 5; row <= 6; row++) for (let x = 5; x <= 9; x++) add('chair-a', x, row)
+  add('rug-b', 5, 8)
+  add('round-table-8', 0, 8)
+  add('round-table-8', 0, 12)
+  add('round-table-8', 4, 12)
+  add('flower-pot', 8, 15)
+  add('rose-pot', 9, 15)
+  // Carved partition down the middle
+  ;[7, 10, 13].forEach((y) => add('partition', 10, y))
+  // Women's side (right): food along the back wall, 4 rows of 6 chairs, the entrance arch
+  add('buffet-table', 12, 6, 90)
+  add('food-counter', 16, 6, 90)
+  for (let row = 9; row <= 12; row++) for (let x = 12; x <= 17; x++) add('chair-b', x, row)
+  add('rug-a', 14, 13)
+  add('marigold-pot', 19, 11)
+  add('entrance-arch', 19, 12)
+  add('marigold-pot', 19, 15)
+  add('palm', 18, 15)
+  // Fairy lights strung along the edges
+  ;[0, 3, 6, 9].forEach((x) => add('fairy-lights', x, 0, 90))
+  ;[3, 6, 9, 12].forEach((y) => add('fairy-lights', 0, y))
+  ;[12, 15].forEach((x) => add('fairy-lights', x, 6, 90))
+  ;[6, 9].forEach((y) => add('fairy-lights', 19, y))
   return items
 }
