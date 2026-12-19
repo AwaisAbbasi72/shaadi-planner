@@ -137,3 +137,29 @@ export interface NewWedding {
   gold_rate_per_tola: number | null
   events: NewEvent[]
 }
+
+export type Template = 'classic' | 'floral'
+export type RsvpStatus = 'yes' | 'no' | 'maybe'
+
+export interface RsvpReply {
+  rsvp_status: RsvpStatus
+  rsvp_count: number | null
+  rsvp_note: string | null
+}
+
+/** What get_invite returns to a guest. Never includes admin data or other guests. */
+export interface PublicInvite {
+  couple_names: string
+  side: Side
+  city: string | null
+  event_name: string
+  starts_at: string | null
+  venue: string | null
+  venue_type: VenueType
+  template: Template
+  guest_name: string
+  rsvp_status: RsvpStatus | null
+  rsvp_count: number | null
+  rsvp_note: string | null
+  rsvp_at: string | null
+}

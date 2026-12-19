@@ -7,7 +7,7 @@ import ShaadiCompanion from '../components/ShaadiCompanion'
 import TabBar from '../components/TabBar'
 import Wordmark from '../components/Wordmark'
 import { getWedding } from '../lib/api'
-import { DEMO_TOKEN, makeDemo } from '../lib/demo'
+import { DEMO_TOKEN, getDemo, setDemo } from '../lib/demo'
 import { markNudgeShown, nudgeShown, rememberWedding } from '../lib/saved'
 import type { WeddingBundle } from '../lib/types'
 
@@ -35,7 +35,7 @@ const NUDGE_AFTER_TABS = 2
 export default function WeddingShell() {
   const { adminToken = '' } = useParams()
   const isDemo = adminToken === DEMO_TOKEN
-  const [state, setState] = useState<State>(() => (isDemo ? { status: 'ok', data: makeDemo() } : { status: 'loading' }))
+  const [state, setState] = useState<State>(() => (isDemo ? { status: 'ok', data: getDemo() } : { status: 'loading' }))
   const [setupOpen, setSetupOpen] = useState(false)
 
   const load = useCallback(async () => {
@@ -52,7 +52,7 @@ export default function WeddingShell() {
 
   useEffect(() => {
     if (isDemo) {
-      setState({ status: 'ok', data: makeDemo() })
+      setState({ status: 'ok', data: getDemo() })
       return
     }
     setState({ status: 'loading' })
@@ -69,8 +69,13 @@ export default function WeddingShell() {
   }, [])
 
   const setData = useCallback((fn: (d: WeddingBundle) => WeddingBundle) => {
-    setState((s) => (s.status === 'ok' ? { status: 'ok', data: fn(s.data) } : s))
-  }, [])
+    setState((s) => {
+      if (s.status !== 'ok') return s
+      const data = fn(s.data)
+      if (isDemo) setDemo(data)
+      return { status: 'ok', data }
+    })
+  }, [isDemo])
 
   const nudge = useDemoNudge(isDemo && !setupOpen)
 

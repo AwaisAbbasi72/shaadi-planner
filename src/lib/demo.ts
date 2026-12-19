@@ -1,8 +1,85 @@
 // The "Ayesha & Hamza" demo wedding (groom's side), built in code so it works without the database.
 // Dates are relative to today so the countdowns are always live. Edits in demo mode stay in memory.
-import type { BudgetItem, Guest, Invite, InviteStats, Layout, LayoutItem, Loan, Salami, WeddingBundle, WeddingEvent } from './types'
+import type { BudgetItem, Guest, Invite, InviteStats, Layout, LayoutItem, Loan, PublicInvite, RsvpReply, Salami, WeddingBundle, WeddingEvent } from './types'
 
 export const DEMO_TOKEN = 'demo'
+export const isDemoInvite = (token: string) => token.startsWith('demo-')
+
+// Opens and RSVPs on demo cards are kept for this browser session, so the planner view reflects them.
+const DEMO_INVITES = 'shaadi.demoInvites'
+type InvitePatch = Partial<Pick<Invite, 'first_opened_at' | 'open_count' | 'rsvp_status' | 'rsvp_count' | 'rsvp_note' | 'rsvp_at'>>
+
+function readPatches(): Record<string, InvitePatch> {
+  try {
+    return JSON.parse(sessionStorage.getItem(DEMO_INVITES) || '{}')
+  } catch {
+    return {}
+  }
+}
+function writePatch(token: string, patch: InvitePatch) {
+  try {
+    const all = readPatches()
+    all[token] = { ...all[token], ...patch }
+    sessionStorage.setItem(DEMO_INVITES, JSON.stringify(all))
+  } catch {
+    /* ignore */
+  }
+}
+
+// The demo bundle lives in memory for this tab, so edits survive moving between screens (not a reload).
+let cache: WeddingBundle | null = null
+export function getDemo(): WeddingBundle {
+  return (cache ??= makeDemo())
+}
+export function setDemo(b: WeddingBundle) {
+  cache = b
+}
+function patchCached(token: string, patch: InvitePatch) {
+  if (!cache) return
+  const invites = cache.invites.map((i) => (i.invite_token === token ? { ...i, ...patch } : i))
+  cache = { ...cache, invites, invite_stats: inviteStats(invites) }
+}
+
+/** Demo version of get_invite: the same safe fields, nothing else. */
+export function demoGetInvite(token: string): PublicInvite | null {
+  const d = getDemo()
+  const inv = d.invites.find((i) => i.invite_token === token)
+  if (!inv) return null
+  const ev = d.events.find((e) => e.id === inv.event_id)!
+  const g = d.guests.find((x) => x.id === inv.guest_id)!
+  return {
+    couple_names: d.wedding.couple_names,
+    side: d.wedding.side,
+    city: d.wedding.city,
+    event_name: ev.name,
+    starts_at: ev.starts_at,
+    venue: ev.venue,
+    venue_type: ev.venue_type,
+    template: inv.template,
+    guest_name: g.name,
+    rsvp_status: inv.rsvp_status,
+    rsvp_count: inv.rsvp_count,
+    rsvp_note: inv.rsvp_note,
+    rsvp_at: inv.rsvp_at,
+  }
+}
+
+export function demoMarkOpened(token: string) {
+  const inv = getDemo().invites.find((i) => i.invite_token === token)
+  if (!inv) return
+  const patch = { first_opened_at: inv.first_opened_at ?? new Date().toISOString(), open_count: inv.open_count + 1 }
+  writePatch(token, patch)
+  patchCached(token, patch)
+}
+
+export function demoSubmitRsvp(token: string, r: RsvpReply) {
+  const rsvp_at = new Date().toISOString()
+  const rsvp_count = r.rsvp_status === 'no' ? 0 : Math.min(Math.max(r.rsvp_count ?? 1, 0), 50)
+  const patch = { rsvp_status: r.rsvp_status, rsvp_count, rsvp_note: r.rsvp_note || null, rsvp_at }
+  writePatch(token, patch)
+  patchCached(token, patch)
+  return { ...r, rsvp_count, rsvp_at }
+}
 const WID = 'demo-wedding'
 
 /** Local date `days` from today at hh:mm. */
@@ -121,6 +198,12 @@ export function makeDemo(): WeddingBundle {
         rsvp_at: status ? iso(at(-((gi + ei) % 5), 18)) : null,
       })
     })
+  })
+
+  const patches = readPatches()
+  invites.forEach((inv, i) => {
+    const p = patches[inv.invite_token]
+    if (p) invites[i] = { ...inv, ...p }
   })
 
   const salami: Salami[] = SALAMI.map(([giver_name, amount, relation], i) => ({
