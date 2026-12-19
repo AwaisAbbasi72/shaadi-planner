@@ -21,10 +21,12 @@ interface Props {
   /** Load straight away (above the fold) instead of lazily. */
   eager?: boolean
   className?: string
+  /** Change this to replay the celebrating sparkle burst (e.g. once per saved entry). */
+  burstKey?: string | number
 }
 
 /** The friendly companion. Springs in once, crossfades between moods, bursts sparkles when celebrating. */
-export default function ShaadiCompanion({ state, say, size = 96, bubble = 'left', eager, className = '' }: Props) {
+export default function ShaadiCompanion({ state, say, size = 96, bubble = 'left', eager, className = '', burstKey }: Props) {
   const reduce = useReducedMotion()
   const horizontal = bubble === 'left' || bubble === 'right'
   const dir =
@@ -55,7 +57,7 @@ export default function ShaadiCompanion({ state, say, size = 96, bubble = 'left'
             transition={{ duration: 0.35, ease: 'easeOut' }}
           />
         </AnimatePresence>
-        {state === 'celebrating' && !reduce && <Burst key="burst" size={size} />}
+        {state === 'celebrating' && !reduce && <Burst key={burstKey ?? 'burst'} size={size} />}
       </motion.div>
 
       <AnimatePresence mode="wait" initial={false}>

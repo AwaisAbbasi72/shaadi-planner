@@ -5,6 +5,7 @@ import Dashboard from './pages/Dashboard'
 import Budget from './pages/Budget'
 import Guests from './pages/Guests'
 import InviteCard from './pages/InviteCard'
+import Salami from './pages/Salami'
 import WeddingShell, { ComingSoon } from './pages/WeddingShell'
 
 export const router = createBrowserRouter([
@@ -19,7 +20,7 @@ export const router = createBrowserRouter([
       { index: true, element: <Dashboard /> },
       { path: 'budget', element: <Budget /> },
       { path: 'guests', element: <Guests /> },
-      { path: 'salami', element: <ComingSoon title="Salami" blurb="A fast keypad for whoever is at the gate, with a running total and a summary to share." /> },
+      { path: 'salami', element: <Salami /> },
       { path: 'layout', element: <ComingSoon title="Layout" blurb="A cosy planner for the roof, courtyard or farmhouse: drag in the stage, chairs and fairy lights." /> },
     ],
   },

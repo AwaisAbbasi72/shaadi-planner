@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { BudgetItem, Guest, Invite, Loan, NewWedding, PublicInvite, RsvpReply, Template, Wedding, WeddingBundle } from './types'
+import type { BudgetItem, Guest, Invite, Loan, NewWedding, PublicInvite, RsvpReply, Salami, Template, Wedding, WeddingBundle } from './types'
 
 function fail(error: { message: string }): never {
   throw new Error(error.message)
@@ -115,5 +115,18 @@ export async function upsertLoan(adminToken: string, loan: Partial<Loan>): Promi
 
 export async function deleteLoan(adminToken: string, id: string): Promise<void> {
   const { error } = await supabase().rpc('delete_loan', { p_admin_token: adminToken, p_id: id })
+  if (error) fail(error)
+}
+
+// ---------- Salami (admin token) ----------
+
+export async function upsertSalami(adminToken: string, entry: Partial<Salami>): Promise<Salami> {
+  const { data, error } = await supabase().rpc('upsert_salami', { p_admin_token: adminToken, payload: entry })
+  if (error) fail(error)
+  return data as Salami
+}
+
+export async function deleteSalami(adminToken: string, id: string): Promise<void> {
+  const { error } = await supabase().rpc('delete_salami', { p_admin_token: adminToken, p_id: id })
   if (error) fail(error)
 }

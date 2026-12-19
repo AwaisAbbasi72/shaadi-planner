@@ -1,3 +1,6 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/i/:token", "destination": "/api/invite-meta?token=:token" },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
+  ]
 }

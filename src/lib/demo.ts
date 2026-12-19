@@ -123,14 +123,19 @@ const GUESTS: [string, string][] = [
   ['Mehwish Aunty & family', 'Ammi’s friends'],
 ]
 
-const SALAMI: [string, number, string | null][] = [
-  ['Tariq Mamu', 25000, 'Mamu'], ['Nasreen Khala', 20000, 'Khala'], ['Imran Chacha', 15000, 'Chacha'],
-  ['Shazia Phuppo', 10000, 'Phuppo'], ['Akbar Nana', 50000, 'Nana'], ['Bilal Bhai', 5000, 'Cousin'],
-  ['Rashid Sahib', 5000, 'Neighbour'], ['Mrs. Qureshi', 3000, 'Neighbour'], ['Asad', 5000, 'Friend'],
-  ['Omer & Maryam', 10000, 'Friend'], ['Sir Javed', 10000, 'Abu’s colleague'], ['Rubina Aunty', 5000, 'Ammi’s friend'],
-  ['Hamid Taya', 20000, 'Taya'], ['Danish', 2000, 'Friend'], ['Butt family', 5000, 'Neighbour'],
-  ['Zainab Apa', 7000, 'Cousin'], ['Chaudhry Sahib', 15000, 'Abu’s colleague'], ['Saima Mumani', 10000, 'Mumani'],
-  ['Talha', 3000, 'Friend'], ['Kausar Aunty', 5000, 'Ammi’s friend'],
+// Salami so far: envelopes from relatives and friends who came home for mubarak after the rishta was fixed.
+// [name, amount, relation, days ago, hour, note]
+const SALAMI: [string, number, string | null, number, number, string | null][] = [
+  ['Akbar Nana', 50000, 'Nana', 38, 18, 'Nana ji’s dua and salami'], ['Tariq Mamu', 25000, 'Mamu', 37, 20, null],
+  ['Nasreen Khala', 20000, 'Khala', 37, 20, 'Came with mithai'], ['Hamid Taya', 20000, 'Taya', 33, 19, null],
+  ['Imran Chacha', 15000, 'Chacha', 33, 19, null], ['Shazia Phuppo', 10000, 'Phuppo', 30, 17, 'Also brought a suit for Ayesha'],
+  ['Saima Mumani', 10000, 'Mumani', 28, 18, null], ['Zainab Apa', 7000, 'Cousin', 26, 21, null],
+  ['Bilal Bhai', 5000, 'Cousin', 26, 21, null], ['Chaudhry Sahib', 15000, 'Abu’s colleague', 22, 19, null],
+  ['Sir Javed', 10000, 'Abu’s colleague', 22, 19, null], ['Rashid Sahib', 5000, 'Neighbour', 19, 18, null],
+  ['Butt family', 5000, 'Neighbour', 19, 18, null], ['Mrs. Qureshi', 3000, 'Neighbour', 16, 12, null],
+  ['Rubina Aunty', 5000, 'Ammi’s friend', 12, 16, null], ['Kausar Aunty', 5000, 'Ammi’s friend', 12, 16, 'Sent with Rubina Aunty'],
+  ['Omer & Maryam', 10000, 'Friend', 8, 22, null], ['Asad', 5000, 'Friend', 8, 22, null],
+  ['Danish', 2000, 'Friend', 4, 21, null], ['Talha', 3000, 'Friend', 2, 20, 'Sent from Dubai by bank transfer'],
 ]
 
 export function makeDemo(): WeddingBundle {
@@ -206,15 +211,16 @@ export function makeDemo(): WeddingBundle {
     if (p) invites[i] = { ...inv, ...p }
   })
 
-  const salami: Salami[] = SALAMI.map(([giver_name, amount, relation], i) => ({
+  // Newest first, the same order get_wedding returns. Not tied to a function yet ("General").
+  const salami: Salami[] = SALAMI.map(([giver_name, amount, relation, ago, hh, note], i) => ({
     id: `demo-s${i + 1}`,
     event_id: null,
     giver_name,
     amount,
     relation,
-    received_at: iso(at(-(i % 10) - 1, 12 + (i % 8))),
-    note: i === 4 ? 'Nana ji’s dua and salami' : null,
-  }))
+    received_at: iso(at(-ago, hh, (i * 13) % 60)),
+    note,
+  })).sort((a, b) => Date.parse(b.received_at) - Date.parse(a.received_at))
 
   const layouts: Layout[] = [{ id: 'demo-layout-mehndi', event_id: mehndi.id, shape: { kind: 'L', w: 20, d: 16, cut: { w: 8, d: 6 } }, items: roofLayout(), updated_at: iso(created) }]
 
