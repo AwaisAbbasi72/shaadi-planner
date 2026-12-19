@@ -20,7 +20,7 @@ function Tile({ value, label, dark }: { value: number; label: string; dark?: boo
           </motion.span>
         </AnimatePresence>
       </div>
-      <span className={`mt-1 text-[0.7rem] font-semibold uppercase tracking-wider ${dark ? 'text-gold' : 'text-ink/65'}`}>
+      <span className={`mt-1 text-[0.7rem] font-semibold uppercase tracking-wider ${dark ? 'text-gold-light' : 'text-ink/65'}`}>
         {label}
       </span>
     </div>

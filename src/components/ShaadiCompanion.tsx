@@ -44,7 +44,8 @@ export default function ShaadiCompanion({ state, say, size = 96, bubble = 'left'
         <AnimatePresence initial={false}>
           <motion.img
             key={state}
-            src={`/art/companion-${state}.webp`}
+            // 256px art for small placements, full 512px only when shown large
+            src={`/art/companion-${state}${size <= 128 ? '-256' : ''}.webp`}
             alt={ALT[state]}
             width={size}
             height={size}

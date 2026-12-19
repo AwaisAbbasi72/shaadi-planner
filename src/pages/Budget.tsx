@@ -234,7 +234,7 @@ function BudgetView({ setToast }: { setToast: SetToast }) {
               return (
                 <section key={g.key} aria-label={g.title}>
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-1">
-                    <h3 className="display text-xl font-semibold text-maroon">{g.title}</h3>
+                    <h2 className="display text-xl font-semibold text-maroon">{g.title}</h2>
                     <p className="tabular ml-auto shrink-0 text-sm text-ink/70">
                       <span className="font-semibold text-ink">{pkr(t.spent)}</span> of {pkr(t.planned)}
                     </p>

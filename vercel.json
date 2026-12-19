@@ -1,6 +1,32 @@
 {
   "rewrites": [
-    { "source": "/i/:token", "destination": "/api/invite-meta?token=:token" },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    {
+      "source": "/i/:token",
+      "destination": "/api/invite-meta?token=:token"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/i/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/w/((?!demo).*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    }
   ]
 }

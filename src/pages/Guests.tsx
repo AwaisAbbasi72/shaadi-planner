@@ -223,7 +223,7 @@ function Stat({ value, label, accent, on, onClick }: { value: number; label: str
       className={`tap rounded-[1.75rem] px-3 py-4 text-center ${accent ? 'glass-maroon text-ivory' : 'surface text-ink'} ${on ? 'ring-2 ring-gold' : ''}`}
     >
       <p className="display tabular text-[2rem] font-semibold leading-none">{num(value)}</p>
-      <p className={`mt-1.5 text-[0.72rem] font-bold uppercase tracking-wide ${accent ? 'text-gold' : 'text-ink/65'}`}>{label}</p>
+      <p className={`mt-1.5 text-[0.72rem] font-bold uppercase tracking-wide ${accent ? 'text-gold-light' : 'text-ink/65'}`}>{label}</p>
     </button>
   )
 }

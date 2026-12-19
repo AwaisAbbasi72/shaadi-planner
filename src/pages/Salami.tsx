@@ -90,7 +90,7 @@ function TotalCard() {
   return (
     <section className="glass-maroon flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-[2rem] px-5 py-4 text-ivory md:px-6" aria-label="Salami total">
       <div className="min-w-0">
-        <p className="eyebrow text-gold">Collected so far</p>
+        <p className="eyebrow text-gold-light">Collected so far</p>
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.p
             key={total}

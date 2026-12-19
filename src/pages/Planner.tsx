@@ -467,7 +467,7 @@ function Workspace({ set, event, events, layout, onPickEvent }: { set: SpriteSet
             <h1 className="truncate text-[0.8rem] leading-tight tracking-normal">
               {VENUE_WORD[event.venue_type] ?? 'Venue'}<span className="hidden min-[420px]:inline"> planner</span>
             </h1>
-            <p className="truncate text-[0.62rem] leading-tight text-[#7a5444]">{event.name}{event.venue ? ` · ${event.venue}` : ''}</p>
+            <p className="truncate text-[0.75rem] leading-tight text-[#7a5444]">{event.name}{event.venue ? ` · ${event.venue}` : ''}</p>
           </div>
           <button type="button" className="px-btn shrink-0 px-2" aria-label="Undo" disabled={!h.past.length} onClick={() => dispatch({ type: 'undo' })}>
             <Icon d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3" />
@@ -501,7 +501,7 @@ function Workspace({ set, event, events, layout, onPickEvent }: { set: SpriteSet
       <div data-hud className={`absolute right-3 flex flex-col gap-2 ${shapeOpen ? 'hidden' : ''}`} style={{ top: insets.top + 8 }}>
         <button type="button" className="px-btn px-2" aria-label="Zoom in" onClick={() => scene.current?.zoomBy(1.3)}><Icon d="M12 5v14M5 12h14" /></button>
         <button type="button" className="px-btn px-2" aria-label="Zoom out" onClick={() => scene.current?.zoomBy(1 / 1.3)}><Icon d="M5 12h14" /></button>
-        <button type="button" className="px-btn px px-1 text-[0.6rem]" aria-label="Fit to screen" onClick={() => scene.current?.fit()}>Fit</button>
+        <button type="button" className="px-btn px px-1 text-[0.75rem]" aria-label="Fit to screen" onClick={() => scene.current?.fit()}>Fit</button>
       </div>
 
       {/* Bottom HUD */}
@@ -513,7 +513,7 @@ function Workspace({ set, event, events, layout, onPickEvent }: { set: SpriteSet
             </div>
             {sel ? (
               <div className="px-panel px flex min-w-0 flex-1 items-center gap-1.5 p-1.5">
-                <span className="line-clamp-2 min-w-0 flex-1 pl-1 text-[0.6rem] leading-snug" aria-live="polite">{hintText}</span>
+                <span className="line-clamp-2 min-w-0 flex-1 pl-1 text-[0.75rem] leading-snug" aria-live="polite">{hintText}</span>
                 <button type="button" className="px-btn px-2" aria-label="Rotate 90 degrees" onClick={rotate}>
                   <Icon d="M20 12a8 8 0 11-2.3-5.6M20 4v5h-5" />
                 </button>
@@ -525,7 +525,7 @@ function Workspace({ set, event, events, layout, onPickEvent }: { set: SpriteSet
                 </button>
               </div>
             ) : (
-              <p className="px-panel px min-w-0 flex-1 px-3 py-2 text-[0.68rem] leading-snug" aria-live="polite">{hintText}</p>
+              <p className="px-panel px min-w-0 flex-1 px-3 py-2 text-[0.75rem] leading-snug" aria-live="polite">{hintText}</p>
             )}
           </div>
 
@@ -533,9 +533,9 @@ function Workspace({ set, event, events, layout, onPickEvent }: { set: SpriteSet
             <div className={`px-panel px flex min-w-0 flex-1 flex-col justify-center px-3 py-1.5 ${headcount === 0 ? '' : enough ? 'px-ok' : 'px-short'}`}>
               <p className="flex items-center gap-1.5 text-[0.95rem] leading-tight">
                 <span className="tabular">{seats}{headcount > 0 && ` / ${headcount}`} seats</span>
-                {headcount > 0 && (enough ? <Tick /> : <span aria-label="short">!</span>)}
+                {headcount > 0 && (enough ? <Tick /> : <span role="img" aria-label="not enough seats">!</span>)}
               </p>
-              <p className="text-[0.6rem] leading-tight opacity-80">
+              <p className="text-[0.75rem] leading-tight opacity-80">
                 {headcount > 0 ? (enough ? `Enough for ${event.name} RSVPs` : `${headcount - seats} short for RSVPs`) : 'No RSVPs yet'} · {num(area)} sq ft
               </p>
             </div>
@@ -543,7 +543,7 @@ function Workspace({ set, event, events, layout, onPickEvent }: { set: SpriteSet
               <button type="button" className={`px-btn px min-h-[40px] ${dirty ? 'px-btn-primary' : ''}`} onClick={save} disabled={saving}>
                 {saving ? 'Saving…' : dirty ? 'Save' : 'Saved ✓'}
               </button>
-              <button type="button" className="px-btn px min-h-[40px] text-[0.7rem]" onClick={exportPng}>Export PNG</button>
+              <button type="button" className="px-btn px min-h-[40px] text-[0.75rem]" onClick={exportPng}>Export PNG</button>
             </div>
           </div>
 
@@ -645,7 +645,7 @@ function ShapePanel({ shape, onChange, onClose }: { shape: LayoutShape; onChange
   const fixCut = (s: LayoutShape): LayoutShape =>
     s.kind === 'L' && s.cut ? { ...s, cut: { w: Math.min(s.cut.w, s.w - 2), d: Math.min(s.cut.d, s.d - 2) } } : s
   return (
-    <div data-hud className="px-panel px pointer-events-auto mx-auto mt-2 max-w-sm space-y-1.5 p-2.5 text-[0.68rem]">
+    <div data-hud className="px-panel px pointer-events-auto mx-auto mt-2 max-w-sm space-y-1.5 p-2.5 text-[0.75rem]">
       <div className="flex items-center justify-between">
         <span>Venue shape</span>
         <button type="button" className="px-btn px-2" aria-label="Close" onClick={onClose}><Icon d="M6 6l12 12M18 6L6 18" /></button>
@@ -688,7 +688,7 @@ function Icon({ d }: { d: string }) {
 
 function Tick() {
   return (
-    <span className="inline-grid size-5 place-items-center rounded-[5px] bg-[#5e8068] text-white" aria-label="enough seats">
+    <span className="inline-grid size-5 place-items-center rounded-[5px] bg-[#5e8068] text-white" role="img" aria-label="enough seats">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="4" aria-hidden>
         <path d="M5 12l5 5 9-10" />
       </svg>

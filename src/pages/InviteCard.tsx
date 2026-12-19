@@ -144,7 +144,7 @@ function Card({ data }: { data: PublicInvite }) {
 
   const ink = floral ? 'text-maroon' : 'text-ivory'
   const soft = floral ? 'text-ink/75' : 'text-ivory/85'
-  const accent = floral ? 'text-[#5E7F67]' : 'text-gold'
+  const accent = floral ? 'text-[#5E7F67]' : 'text-gold-light' // AA contrast on maroon
 
   return (
     <motion.article

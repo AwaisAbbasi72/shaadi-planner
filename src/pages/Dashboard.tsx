@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
 import { differenceInCalendarDays, format } from 'date-fns'
@@ -123,7 +123,7 @@ export default function Dashboard() {
         {/* Next event hero */}
         {next ? (
           <motion.section {...enter(2)} className="glass-maroon rounded-[2rem] p-5 text-ivory md:col-span-2 md:p-7 lg:col-span-7">
-            <p className="eyebrow text-gold">Next up</p>
+            <p className="eyebrow text-gold-light">Next up</p>
             <h2 className="display mt-1 text-[clamp(2.25rem,6vw,3.5rem)] font-semibold">{next.name}</h2>
             {next.starts_at && <p className="mt-1 text-ivory/90">{eventDate(next.starts_at)}</p>}
             <p className="text-sm text-ivory/80">
@@ -253,8 +253,8 @@ export default function Dashboard() {
                 : '—'}
             </p>
           </Card>
+          <LayoutCard />
         </div>
-
       </div>
     </main>
   )
@@ -298,7 +298,7 @@ function Stat({ value, label, accent }: { value: number; label: string; accent?:
   return (
     <div className={`rounded-3xl py-3 ${accent ? 'bg-maroon text-ivory' : 'bg-ink/[0.05]'}`}>
       <p className="display tabular text-[1.75rem] font-semibold">{num(value)}</p>
-      <p className={`text-[0.72rem] font-semibold uppercase tracking-wide ${accent ? 'text-gold' : 'text-ink/65'}`}>{label}</p>
+      <p className={`text-[0.72rem] font-semibold uppercase tracking-wide ${accent ? 'text-gold-light' : 'text-ink/65'}`}>{label}</p>
     </div>
   )
 }
@@ -359,5 +359,61 @@ function SaveBanner({ token, names }: { token: string; names: string }) {
         </motion.section>
       )}
     </AnimatePresence>
+  )
+}
+
+/** Seat counts per planner item, from public/planner/sprites.json (4 KB; Konva itself stays in the planner chunk). */
+function useSeatTable() {
+  const [seats, setSeats] = useState<Record<string, number> | null>(null)
+  useEffect(() => {
+    let live = true
+    fetch('/planner/sprites.json')
+      .then((r) => (r.ok ? r.json() : []))
+      .then((list: { id: string; seats: number }[]) => live && setSeats(Object.fromEntries(list.map((d) => [d.id, d.seats]))))
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [])
+  return seats
+}
+
+/** The seating layout for the first planned function: seats placed vs RSVP headcount. */
+function LayoutCard() {
+  const { data } = useWeddingData()
+  const seatTable = useSeatTable()
+  const layout = [...(data.layouts ?? [])]
+    .filter((l) => Array.isArray(l.items) && l.items.length)
+    .map((l) => ({ l, ev: data.events.find((e) => e.id === l.event_id) }))
+    .filter((x) => x.ev)
+    .sort((a, b) => a.ev!.sort - b.ev!.sort)[0]
+  if (!layout) {
+    return (
+      <Card i={7} label="Seating layout" to="layout" className="col-span-2">
+        <div className="mt-2 flex items-center gap-4">
+          <img src="/planner/round-table-8.webp" alt="" width={84} height={66} loading="lazy" decoding="async" className="shrink-0" />
+          <p className="text-ink/75">Plan the roof, courtyard or farmhouse: drag in the stage, tables and fairy lights.</p>
+        </div>
+      </Card>
+    )
+  }
+  const { l, ev } = layout
+  const seats = seatTable ? l.items.reduce((s, i) => s + (seatTable[i.sprite] ?? 0), 0) : null
+  const coming = data.invites.filter((i) => i.event_id === ev!.id && i.rsvp_status === 'yes').reduce((s, i) => s + (i.rsvp_count ?? 1), 0)
+  const enough = seats !== null && seats >= coming
+  return (
+    <Card i={7} label={`Seating layout · ${ev!.name}`} to={`layout?event=${ev!.id}`} className="col-span-2">
+      <div className="mt-2 flex items-center gap-4">
+        <img src="/planner/stage.webp" alt="" width={84} height={82} loading="lazy" decoding="async" className="shrink-0" />
+        <div className="min-w-0">
+          <p className="tabular text-xl font-bold tracking-tight text-maroon md:text-2xl">
+            {seats === null ? '…' : num(seats)} seats <span className="font-semibold text-ink/70">for {num(coming)} coming</span>
+          </p>
+          <p className="text-sm text-ink/70">
+            {seats === null ? `${l.items.length} items placed` : enough ? 'Everyone who said yes has a seat.' : `${num(coming - seats)} more seats needed.`}
+          </p>
+        </div>
+      </div>
+    </Card>
   )
 }

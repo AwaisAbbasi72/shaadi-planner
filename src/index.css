@@ -3,6 +3,7 @@
 @theme {
   --color-maroon: #7A1F2B;
   --color-gold: #C9A24B;
+  --color-gold-light: #EBCB82; /* small text on maroon (AA contrast) */
   --color-ivory: #FBF6EE;
   --color-ink: #2A1A1F;
   --color-sage: #7B9B83;

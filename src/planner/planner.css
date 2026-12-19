@@ -116,7 +116,7 @@
   border-radius: 9px;
   background: rgb(251 243 228 / 0.92);
   color: #4a2b20;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   box-shadow: 0 2px 0 #4e2e20;
 }
 .px-chip[aria-pressed="true"] {
