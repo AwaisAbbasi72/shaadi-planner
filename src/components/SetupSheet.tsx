@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import MoneyInput from './MoneyInput'
 import Sheet from './Sheet'
 import ShaadiCompanion from './ShaadiCompanion'
+import { GuideProvider } from './Guide'
 import { createWedding } from '../lib/api'
 import { eventDate, pkr, VENUE_LABELS } from '../lib/format'
 import { spring } from '../lib/motion'
@@ -60,7 +61,7 @@ const TITLES: Record<Step, string> = {
 const SAY: Record<Step, string> = {
   side: 'Salam! Let’s start simple.',
   names: 'Lovely. Who’s the lucky couple?',
-  events: 'Pick every function you’re hosting.',
+  events: 'What a lovely pair! Now pick every function you’re hosting.',
   when: 'Rough dates are fine. You can change them later.',
   budget: 'Roughly what can the family spend? No judgement!',
   savings: 'Optional. It helps me build a monthly savings plan.',
@@ -154,7 +155,7 @@ function SetupFlow({ onClose }: { onClose: () => void }) {
     (step === 'gold' && draft.gold_rate_per_tola != null)
 
   return (
-    <>
+    <GuideProvider side={draft.side}>
       {/* Back · progress · close */}
       <header className="flex shrink-0 items-center gap-3 px-3 pb-1 md:pt-3">
         <button
@@ -198,7 +199,7 @@ function SetupFlow({ onClose }: { onClose: () => void }) {
       <div className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
         <div className="px-6 pt-3">
           <ShaadiCompanion
-            state={error ? 'reassuring' : 'thinking'}
+            state={error ? 'reassuring' : step === 'events' && draft.couple_names.trim() ? 'blushing' : step === 'review' ? 'thumbs_up' : 'thinking'}
             say={error ?? SAY[step]}
             size={64}
             bubble="right"
@@ -278,7 +279,7 @@ function SetupFlow({ onClose }: { onClose: () => void }) {
           {isLast ? (saving ? 'Creating…' : 'Create my shaadi plan') : optional && !filledOptional ? 'Skip' : 'Continue'}
         </button>
       </div>
-    </>
+    </GuideProvider>
   )
 }
 

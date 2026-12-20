@@ -19,6 +19,7 @@ type View = 'gate' | 'ledger'
 type SetToast = (t: ToastMsg) => void
 const SORRY: ToastMsg = { state: 'reassuring', text: 'That didn’t save. Check your internet and try again.' }
 const MAX_DIGITS = 9 // up to Rs 999,999,999
+const BIG_GIFT = 25_000 // a gift this big gets a surprised guide
 const QUICK = [1000, 2000, 5000, 10000]
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ')
 
@@ -127,7 +128,7 @@ function GatePanel({ events, onEdit, keysEnabled, setToast }: { events: WeddingE
   const [relation, setRelation] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [mine, setMine] = useState<string[]>([]) // ids saved from this keypad, newest first
-  const [cheer, setCheer] = useState<{ n: number; text: string } | null>(null)
+  const [cheer, setCheer] = useState<{ n: number; text: string; big: boolean } | null>(null)
 
   const amount = digits ? Number(digits) : 0
   const canSave = name.trim() !== '' && amount > 0 && !saving
@@ -154,7 +155,7 @@ function GatePanel({ events, onEdit, keysEnabled, setToast }: { events: WeddingE
     try {
       const saved = await actions.save({ giver_name: giver, amount, relation, event_id: eventId, note: null })
       setMine((m) => [saved.id, ...m].slice(0, 3))
-      setCheer((c) => ({ n: (c?.n ?? 0) + 1, text: `${pkr(amount)} from ${giver}. Shukriya!` }))
+      setCheer((c) => ({ n: (c?.n ?? 0) + 1, big: amount >= BIG_GIFT, text: amount >= BIG_GIFT ? `Wah! ${pkr(amount)} from ${giver}. So generous!` : `${pkr(amount)} from ${giver}. Shukriya!` }))
       setName('')
       setDigits('')
       setRelation(null)
@@ -194,7 +195,7 @@ function GatePanel({ events, onEdit, keysEnabled, setToast }: { events: WeddingE
 
   return (
     <Panel>
-      <ShaadiCompanion state={cheer ? 'celebrating' : 'idle'} burstKey={cheer?.n} size={56} eager bubble="right" say={say} />
+      <ShaadiCompanion state={cheer ? (cheer.big ? 'surprised' : 'celebrate') : 'wave'} burstKey={cheer?.n} size={56} eager bubble="right" say={say} />
 
       <p className="mb-2 mt-5 text-sm font-semibold text-ink/75">Collecting at</p>
       <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 pb-1 md:-mx-6 md:px-6">
@@ -396,11 +397,11 @@ function LedgerPanel({ events, onEdit }: { events: WeddingEvent[]; onEdit: (s: S
 
       {empty ? (
         <div className="flex flex-col items-center py-10 text-center">
-          <ShaadiCompanion state="reassuring" size={96} bubble="bottom" say="No salami yet. When the first envelope arrives, the gate keypad is ready." />
+          <ShaadiCompanion state="curious" size={96} bubble="bottom" say="No salami yet. When the first envelope arrives, the gate keypad is ready." />
         </div>
       ) : shown.length === 0 ? (
         <div className="flex flex-col items-center py-10 text-center">
-          <ShaadiCompanion state="reassuring" size={80} bubble="bottom" say={q ? `No one called “${q.trim()}” here yet.` : 'Nothing for this function yet.'} />
+          <ShaadiCompanion state="curious" size={80} bubble="bottom" say={q ? `No one called “${q.trim()}” here yet.` : 'Nothing for this function yet.'} />
         </div>
       ) : (
         <>

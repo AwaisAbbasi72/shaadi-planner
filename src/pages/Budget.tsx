@@ -225,7 +225,7 @@ function BudgetView({ setToast }: { setToast: SetToast }) {
 
         {budget_items.length === 0 ? (
           <div className="flex flex-col items-center gap-3 py-10 text-center">
-            <ShaadiCompanion state="reassuring" size={96} bubble="bottom" say="Nothing planned yet. Start with the big things: venue, food, clothes." />
+            <ShaadiCompanion state="curious" size={96} bubble="bottom" say="Nothing planned yet. Start with the big things: venue, food, clothes." />
           </div>
         ) : (
           <div className="mt-4 space-y-5">
@@ -328,7 +328,8 @@ function ItemForm({ item, onClose, setToast }: { item: BudgetItem | null; onClos
         spent: spent ?? 0,
       })
       onClose()
-      setToast({ state: 'celebrating', text: item ? 'Updated. Nicely done!' : 'Added to the budget.' })
+      const settled = (spent ?? 0) > 0 && (spent ?? 0) >= (isGold ? goldPrice ?? planned ?? 0 : planned ?? 0) && (!item || Number(item.spent) < Number(item.planned))
+      setToast(settled ? { state: 'relieved', text: `${label.trim()} is fully paid. One less thing!` } : { state: 'celebrating', text: item ? 'Updated. Nicely done!' : 'Added to the budget.' })
     } catch {
       setToast(SORRY)
     } finally {
@@ -598,7 +599,7 @@ function LoansView({ setToast }: { setToast: SetToast }) {
         </div>
         {loans.length === 0 ? (
           <div className="flex flex-col items-center py-10 text-center">
-            <ShaadiCompanion state="reassuring" size={96} bubble="bottom" say="No loans. Shukar! If family helps out, note it here so nothing is forgotten." />
+            <ShaadiCompanion state="relieved" size={96} bubble="bottom" say="No loans. Shukar! If family helps out, note it here so nothing is forgotten." />
           </div>
         ) : (
           <ul className="mt-4 space-y-3">
@@ -666,7 +667,7 @@ function LoanForm({ loan, onClose, setToast }: { loan: Loan | null; onClose: () 
       })
       onClose()
       const cleared = finalRepaid >= (amount ?? 0)
-      setToast(cleared && (!loan || loanLeft(loan) > 0) ? { state: 'celebrating', text: `Mubarak! ${lender.trim()}’s loan is cleared.` } : { state: 'celebrating', text: 'Loan saved.' })
+      setToast(cleared && (!loan || loanLeft(loan) > 0) ? { state: 'relieved', text: `Mubarak! ${lender.trim()}’s loan is cleared.` } : { state: 'celebrating', text: 'Loan saved.' })
     } catch {
       setToast(SORRY)
     } finally {

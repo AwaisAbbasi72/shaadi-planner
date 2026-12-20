@@ -4,7 +4,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { differenceInCalendarDays, format } from 'date-fns'
 import BudgetRing from '../components/BudgetRing'
 import { BigCountdown, CompactCountdown } from '../components/Countdown'
-import ShaadiCompanion from '../components/ShaadiCompanion'
+import ShaadiCompanion, { type CompanionState } from '../components/ShaadiCompanion'
+import { isLateNight } from '../components/Guide'
 import { TABS } from '../components/TabBar'
 import { countdown } from '../lib/countdown'
 import { eventDate, num, pkr, VENUE_LABELS } from '../lib/format'
@@ -18,6 +19,31 @@ const enter = (i: number) => ({
   animate: { opacity: 1, y: 0 },
   transition: { ...spring, delay: 0.04 * i },
 })
+
+const HEADCOUNT_SPIKE = 10
+const MILESTONES = [500, 300, 200, 100, 50, 25]
+const milestone = (coming: number) => MILESTONES.find((m) => coming >= m) ?? 0
+
+/** Remembers this device's last visit: first open or returning, and how many more guests are coming since. */
+function useVisit(token: string, coming: number) {
+  const [visit] = useState(() => {
+    try {
+      const prev = localStorage.getItem(`shaadi.visit.${token}`)
+      const last = prev ? Number(JSON.parse(prev).coming) || 0 : null
+      return { returning: prev !== null, spike: last === null ? 0 : coming - last }
+    } catch {
+      return { returning: false, spike: 0 }
+    }
+  })
+  useEffect(() => {
+    try {
+      localStorage.setItem(`shaadi.visit.${token}`, JSON.stringify({ coming, at: Date.now() }))
+    } catch {
+      /* ignore */
+    }
+  }, [token, coming])
+  return visit
+}
 
 export default function Dashboard() {
   const { token, data, isDemo } = useWeddingData()
@@ -50,11 +76,17 @@ export default function Dashboard() {
   const hrs = Math.floor((ms % 86_400_000) / 3_600_000)
   const mins = Math.floor((ms % 3_600_000) / 60_000)
 
+  const visit = useVisit(token, invite_stats.coming)
+  const late = isLateNight(now)
+  // Mubarak on a brand-new plan; sleepy after 11 PM; namaste when coming back; wave the first time
+  const pose: CompanionState = justCreated ? 'celebrate' : late ? 'sleepy' : visit.returning ? 'namaste' : 'wave'
   const say = justCreated
     ? 'Mubarak! Your plan is ready.'
-    : isDemo
-      ? 'Salam! Explore freely. Nothing here is real.'
-      : 'Salam! Here’s where things stand.'
+    : late
+      ? 'Planning this late? Don’t forget to rest!'
+      : isDemo
+        ? visit.returning ? 'Welcome back! Explore freely.' : 'Salam! Explore freely. Nothing here is real.'
+        : visit.returning ? 'Welcome back! Here’s where things stand.' : 'Salam! Here’s where things stand.'
 
   return (
     <main className="space-y-5 pt-2 lg:space-y-6">
@@ -63,7 +95,7 @@ export default function Dashboard() {
       {/* Greeting */}
       <motion.section {...enter(0)} className="glass relative mt-12 rounded-[2rem] px-5 pb-5 pt-16 md:mt-14 md:px-8 md:pb-7 md:pt-8">
         <ShaadiCompanion
-          state={justCreated ? 'celebrating' : 'idle'}
+          state={pose}
           say={say}
           size={92}
           bubble="left"
@@ -71,7 +103,7 @@ export default function Dashboard() {
           className="absolute -top-11 right-3 md:hidden"
         />
         <ShaadiCompanion
-          state={justCreated ? 'celebrating' : 'idle'}
+          state={pose}
           say={say}
           size={148}
           bubble="left"
@@ -201,6 +233,11 @@ export default function Dashboard() {
             <Stat value={invite_stats.unopened} label="Unopened" />
             <Stat value={invite_stats.coming} label="Coming" accent />
           </div>
+          {visit.spike >= HEADCOUNT_SPIKE ? (
+            <ShaadiCompanion state="surprised" size={48} bubble="right" say={`${visit.spike} more coming since you last looked!`} className="mt-4" />
+          ) : milestone(invite_stats.coming) ? (
+            <ShaadiCompanion state="excited" size={48} bubble="right" say={`${milestone(invite_stats.coming)}+ guests are coming!`} className="mt-4" />
+          ) : null}
         </Card>
 
         {/* Loans due soon */}

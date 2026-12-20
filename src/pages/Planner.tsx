@@ -54,7 +54,7 @@ export default function Planner() {
   if (!event) {
     return (
       <Shell>
-        <Message companion="reassuring" title="No events yet" text="Add an event first, then come back to plan its layout." />
+        <Message companion="curious" title="No events yet" text="Add an event first, then come back to plan its layout." />
       </Shell>
     )
   }
@@ -388,7 +388,7 @@ function Workspace({ set, event, events, layout, onPickEvent }: { set: SpriteSet
         : await api.upsertLayout(token, event.id, snap.shape, snap.items)
       setData((d) => ({ ...d, layouts: [...(d.layouts ?? []).filter((l) => l.event_id !== event.id), row] }))
       setSaved(JSON.stringify(snap))
-      say(isDemo ? 'Saved for this visit (demo).' : 'Layout saved!', 'celebrating')
+      say(isDemo ? 'Saved for this visit (demo).' : 'Layout saved!', 'relieved')
     } catch {
       say('That didn’t save. Check your internet and try again.', 'reassuring')
     } finally {

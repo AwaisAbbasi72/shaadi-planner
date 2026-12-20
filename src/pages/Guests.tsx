@@ -45,6 +45,7 @@ export default function Guests() {
     const id = setTimeout(() => setToast(null), 3200)
     return () => clearTimeout(id)
   }, [toast])
+  const sent = (name: string) => setToast({ state: 'celebrate', text: `Card on its way to ${name}!` })
 
   const eventsById = useMemo(() => new Map(events.map((e) => [e.id, e])), [events])
   const sortedEvents = useMemo(
@@ -133,14 +134,14 @@ export default function Guests() {
 
         {guests.length === 0 ? (
           <div className="flex flex-col items-center gap-4 px-4 py-10 text-center">
-            <ShaadiCompanion state="reassuring" size={104} bubble="bottom" say="No guests yet. Paste your list and I’ll make the cards." />
+            <ShaadiCompanion state="curious" size={104} bubble="bottom" say="No guests yet. Paste your list and I’ll make the cards." />
             <button type="button" onClick={() => setAdding(true)} className="tap btn-primary">
               Add guests
             </button>
           </div>
         ) : shown.length === 0 ? (
           <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-            <ShaadiCompanion state="reassuring" size={80} bubble="bottom" say="Nobody here yet. Try another filter." />
+            <ShaadiCompanion state="curious" size={80} bubble="bottom" say={q.trim() ? `No one called “${q.trim()}” here yet.` : 'Nobody here yet. Try another filter.'} />
           </div>
         ) : (
           <ul className="mt-2 grid grid-cols-1 lg:grid-cols-2 lg:gap-x-4">
@@ -152,6 +153,7 @@ export default function Guests() {
                 events={eventsById}
                 couple={wedding.couple_names}
                 onOpen={() => setOpenGuest(g.id)}
+                onSent={sent}
               />
             ))}
           </ul>
@@ -166,7 +168,7 @@ export default function Guests() {
         open={adding}
         onClose={() => setAdding(false)}
         events={sortedEvents}
-        onDone={(n) => setToast({ state: 'celebrating', text: `Mubarak! ${n} ${n === 1 ? 'guest' : 'guests'} added, cards ready to send.` })}
+        onDone={(n) => setToast({ state: n >= 5 ? 'excited' : 'celebrate', text: `Mubarak! ${n} ${n === 1 ? 'guest' : 'guests'} added, cards ready to send.` })}
         onError={() => setToast({ state: 'reassuring', text: 'That didn’t save. Check your internet and try again.' })}
       />
       <GuestSheet
@@ -174,6 +176,7 @@ export default function Guests() {
         onClose={() => setOpenGuest(null)}
         events={sortedEvents}
         onError={() => setToast({ state: 'reassuring', text: 'That didn’t save. Check your internet and try again.' })}
+        onSent={sent}
       />
 
       <AnimatePresence>
@@ -250,12 +253,14 @@ function GuestRow({
   events,
   couple,
   onOpen,
+  onSent,
 }: {
   guest: Guest
   invites: Invite[]
   events: Map<string, WeddingEvent>
   couple: string
   onOpen: () => void
+  onSent: (name: string) => void
 }) {
   const items = invites.map((invite) => ({ invite, event: events.get(invite.event_id)! })).filter((x) => x.event)
   return (
@@ -284,6 +289,7 @@ function GuestRow({
           target="_blank"
           rel="noreferrer"
           aria-label={`Send on WhatsApp to ${guest.name}`}
+          onClick={() => onSent(guest.name)}
           className="tap flex size-12 shrink-0 items-center justify-center rounded-full bg-[#128C7E] text-white shadow-md shadow-[#128C7E]/30"
         >
           <WhatsAppIcon />
@@ -411,15 +417,15 @@ function AddGuestsSheet({
 
 /* ---------- One guest ---------- */
 
-function GuestSheet({ guest, onClose, events, onError }: { guest: Guest | null; onClose: () => void; events: WeddingEvent[]; onError: () => void }) {
+function GuestSheet({ guest, onClose, events, onError, onSent }: { guest: Guest | null; onClose: () => void; events: WeddingEvent[]; onError: () => void; onSent: (name: string) => void }) {
   return (
     <Sheet open={!!guest} onClose={onClose} label={guest?.name ?? 'Guest'}>
-      {guest && <GuestDetail key={guest.id} guest={guest} events={events} onClose={onClose} onError={onError} />}
+      {guest && <GuestDetail key={guest.id} guest={guest} events={events} onClose={onClose} onError={onError} onSent={onSent} />}
     </Sheet>
   )
 }
 
-function GuestDetail({ guest, events, onClose, onError }: { guest: Guest; events: WeddingEvent[]; onClose: () => void; onError: () => void }) {
+function GuestDetail({ guest, events, onClose, onError, onSent }: { guest: Guest; events: WeddingEvent[]; onClose: () => void; onError: () => void; onSent: (name: string) => void }) {
   const { data, token } = useWeddingData()
   const actions = useGuestActions()
   const [form, setForm] = useState({ name: guest.name, phone: guest.phone ?? '', family_group: guest.family_group ?? '' })
@@ -452,6 +458,7 @@ function GuestDetail({ guest, events, onClose, onError }: { guest: Guest; events
           href={waLink(inviteMessage(data.wedding.couple_names, guest, invited), guest.phone)}
           target="_blank"
           rel="noreferrer"
+          onClick={() => onSent(guest.name)}
           className="tap mt-4 flex min-h-14 items-center justify-center gap-2 rounded-full bg-[#128C7E] text-lg font-semibold text-white shadow-lg shadow-[#128C7E]/25"
         >
           <WhatsAppIcon /> Send on WhatsApp
@@ -476,6 +483,7 @@ function GuestDetail({ guest, events, onClose, onError }: { guest: Guest; events
                     href={waLink(inviteMessage(data.wedding.couple_names, guest, [{ invite, event }]), guest.phone)}
                     target="_blank"
                     rel="noreferrer"
+                    onClick={() => onSent(guest.name)}
                     className="tap inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#128C7E]/10 px-4 text-sm font-semibold text-[#0E6B60]"
                   >
                     WhatsApp

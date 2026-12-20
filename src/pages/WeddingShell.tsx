@@ -4,6 +4,7 @@ import Backdrop from '../components/Backdrop'
 import SetupSheet from '../components/SetupSheet'
 import Sheet from '../components/Sheet'
 import ShaadiCompanion from '../components/ShaadiCompanion'
+import { GuideProvider } from '../components/Guide'
 import TabBar from '../components/TabBar'
 import Wordmark from '../components/Wordmark'
 import { getWedding } from '../lib/api'
@@ -119,6 +120,7 @@ export default function WeddingShell() {
 
   const ctx: WeddingContext = { token: adminToken, data: state.data, refresh: load, isDemo, setData, openSetup }
   return (
+    <GuideProvider side={state.data.wedding.side}>
     <Frame
       header={
         <ShellHeader isDemo={isDemo} onStart={openSetup} />
@@ -143,6 +145,7 @@ export default function WeddingShell() {
         </div>
       </Sheet>
     </Frame>
+    </GuideProvider>
   )
 }
 

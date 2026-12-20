@@ -3,7 +3,8 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
 import { format } from 'date-fns'
 import Backdrop from '../components/Backdrop'
-import ShaadiCompanion from '../components/ShaadiCompanion'
+import ShaadiCompanion, { type CompanionState } from '../components/ShaadiCompanion'
+import { GuideProvider } from '../components/Guide'
 import { getInvite, markInviteOpened, submitRsvp } from '../lib/api'
 import { countdown } from '../lib/countdown'
 import { demoGetInvite, demoMarkOpened, demoSubmitRsvp, isDemoInvite } from '../lib/demo'
@@ -60,6 +61,7 @@ export default function InviteCard() {
   }, [state])
 
   return (
+    <GuideProvider side={state.status === 'ok' ? state.data.side : null}>
     <div className="min-h-dvh">
       <Backdrop />
       <main className="mx-auto w-full max-w-md space-y-5 px-4 pb-[max(env(safe-area-inset-bottom),2rem)] pt-[max(env(safe-area-inset-top),1.25rem)] md:max-w-lg md:pt-10">
@@ -110,6 +112,7 @@ export default function InviteCard() {
         )}
       </main>
     </div>
+    </GuideProvider>
   )
 }
 
@@ -410,6 +413,14 @@ const OPTIONS: { v: RsvpStatus; label: string }[] = [
   { v: 'no', label: 'Sorry, can’t' },
 ]
 
+// A big party gets a surprised guide, a kind note makes them blush, otherwise a celebration
+const BIG_PARTY = 8
+function thanksPose(d: PublicInvite): CompanionState {
+  if (d.rsvp_status !== 'no' && (d.rsvp_count ?? 0) >= BIG_PARTY) return 'surprised'
+  if (d.rsvp_note && d.rsvp_note.trim().length > 3) return 'blushing'
+  return d.rsvp_status === 'no' ? 'reassuring' : 'celebrate'
+}
+
 const THANKS: Record<RsvpStatus, string> = {
   yes: 'Shukriya! We can’t wait to see you.',
   maybe: 'Shukriya! Let us know once you’re sure.',
@@ -461,7 +472,7 @@ function Rsvp({
           <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center text-center">
             <ShaadiCompanion
               key={justSent ? 'sent' : 'seen'}
-              state={justSent ? 'celebrating' : 'idle'}
+              state={justSent ? thanksPose(data) : 'namaste'}
               size={112}
               bubble="bottom"
               say={justSent ? THANKS[data.rsvp_status] : 'Your reply is with the family.'}
