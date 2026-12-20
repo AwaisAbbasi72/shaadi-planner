@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import MoneyInput from './MoneyInput'
 import Sheet from './Sheet'
 import ShaadiCompanion from './ShaadiCompanion'
-import { GuideProvider } from './Guide'
+import Guide, { GUIDE_NAMES, GuideProvider, guideFor } from './Guide'
 import { createWedding } from '../lib/api'
 import { eventDate, pkr, VENUE_LABELS } from '../lib/format'
 import { spring } from '../lib/motion'
@@ -48,7 +48,7 @@ const STEPS = ['side', 'names', 'events', 'when', 'budget', 'savings', 'gold', '
 type Step = (typeof STEPS)[number]
 
 const TITLES: Record<Step, string> = {
-  side: 'Whose side are you planning?',
+  side: 'Whose side are you planning for?',
   names: 'Who is getting married?',
   events: 'Which functions?',
   when: 'When and where?',
@@ -79,15 +79,24 @@ function newKey() {
 }
 
 export default function SetupSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const navigate = useNavigate()
+  const [created, setCreated] = useState<string | null>(null)
+  // Once the plan exists, closing the sheet (any way) opens it
+  const close = () => {
+    onClose()
+    if (created) {
+      navigate(`/w/${created}?new=1`, { replace: true })
+      setCreated(null)
+    }
+  }
   return (
-    <Sheet open={open} onClose={onClose} label="Plan your shaadi" tall>
-      <SetupFlow onClose={onClose} />
+    <Sheet open={open} onClose={close} label="Plan your shaadi" tall>
+      <SetupFlow onClose={close} created={created} onCreated={setCreated} />
     </Sheet>
   )
 }
 
-function SetupFlow({ onClose }: { onClose: () => void }) {
-  const navigate = useNavigate()
+function SetupFlow({ onClose, created, onCreated }: { onClose: () => void; created: string | null; onCreated: (token: string) => void }) {
   const [stored] = useState(() => loadDraft<Stored>())
   const [stepIndex, setStepIndex] = useState(() => Math.min(stored?.step ?? 0, STEPS.length - 1))
   const [draft, setDraft] = useState<Draft>(() => ({ ...EMPTY, ...stored?.draft }))
@@ -140,8 +149,7 @@ function SetupFlow({ onClose }: { onClose: () => void }) {
       })
       rememberWedding(token, draft.couple_names.trim())
       clearDraft()
-      onClose()
-      navigate(`/w/${token}?new=1`, { replace: true })
+      onCreated(token)
     } catch {
       setError('That didn’t save, but your answers are safe. Check your internet and try once more.')
       setSaving(false)
@@ -153,6 +161,14 @@ function SetupFlow({ onClose }: { onClose: () => void }) {
   const filledOptional =
     (step === 'savings' && (draft.monthly_income != null || draft.saved_so_far != null)) ||
     (step === 'gold' && draft.gold_rate_per_tola != null)
+
+  if (created) {
+    return (
+      <GuideProvider side={draft.side}>
+        <Done token={created} names={draft.couple_names.trim()} onOpen={onClose} />
+      </GuideProvider>
+    )
+  }
 
   return (
     <GuideProvider side={draft.side}>
@@ -197,15 +213,19 @@ function SetupFlow({ onClose }: { onClose: () => void }) {
       </header>
 
       <div className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-        <div className="px-6 pt-3">
-          <ShaadiCompanion
-            state={error ? 'reassuring' : step === 'events' && draft.couple_names.trim() ? 'blushing' : step === 'review' ? 'thumbs_up' : 'thinking'}
-            say={error ?? SAY[step]}
-            size={64}
-            bubble="right"
-            eager
-          />
-        </div>
+        {/* Step 1 has both guides on the cards; after that, the chosen guide leads */}
+        {step !== 'side' && (
+          <div className="px-6 pt-3">
+            <ShaadiCompanion
+              state={error ? 'reassuring' : step === 'events' && draft.couple_names.trim() ? 'blushing' : step === 'review' ? 'thumbs_up' : 'thinking'}
+              say={error ?? SAY[step]}
+              named
+              size={64}
+              bubble="right"
+              eager
+            />
+          </div>
+        )}
         <AnimatePresence mode="popLayout" initial={false} custom={dir}>
           <motion.div
             key={step}
@@ -285,42 +305,74 @@ function SetupFlow({ onClose }: { onClose: () => void }) {
 
 /* ---------- Steps ---------- */
 
-function Choice({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: ReactNode }) {
+const SIDES: { side: Side; title: string; urdu: string }[] = [
+  { side: 'bride', title: 'Bride’s side', urdu: 'Ladki walay' },
+  { side: 'groom', title: 'Groom’s side', urdu: 'Larkay walay' },
+]
+
+/** Two big cards: Bride's side with Guddi, Groom's side with Munna. */
+function SideStep({ value, onChange }: { value: Side | null; onChange: (s: Side) => void }) {
   return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={selected}
-      onClick={onClick}
-      className={`tap flex min-h-20 w-full items-center gap-4 rounded-3xl border-2 px-5 text-left transition-colors ${
-        selected ? 'border-maroon bg-maroon/5' : 'border-ink/10 bg-white'
-      }`}
-    >
-      <span
-        className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 ${selected ? 'border-maroon bg-maroon' : 'border-ink/25'}`}
-      >
-        {selected && <span className="size-2 rounded-full bg-ivory" />}
-      </span>
-      {children}
-    </button>
+    <div role="radiogroup" aria-label="Whose side" className="grid grid-cols-2 gap-3">
+      {SIDES.map(({ side, title, urdu }) => {
+        const on = value === side
+        const who = guideFor(side)
+        return (
+          <button
+            key={side}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => onChange(side)}
+            className={`tap relative flex min-h-56 flex-col items-center justify-center gap-2 rounded-[1.75rem] border-2 px-3 py-5 text-center transition-colors ${
+              on ? 'border-maroon bg-maroon/5' : 'border-ink/10 bg-white'
+            }`}
+          >
+            <Guide who={who} pose={on ? 'celebrate' : 'wave'} size={96} eager burstKey={on ? side : undefined} />
+            <span className="mt-1 block text-lg font-semibold leading-tight text-ink">{title}</span>
+            <span className="block text-sm text-ink/65">{urdu}</span>
+            <span className={`block text-sm font-semibold ${on ? 'text-maroon' : 'text-ink/55'}`}>
+              {GUIDE_NAMES[who]} will guide you
+            </span>
+            <span
+              aria-hidden
+              className={`absolute right-3 top-3 flex size-6 items-center justify-center rounded-full border-2 ${on ? 'border-maroon bg-maroon' : 'border-ink/25'}`}
+            >
+              {on && <span className="size-2 rounded-full bg-ivory" />}
+            </span>
+          </button>
+        )
+      })}
+    </div>
   )
 }
 
-function SideStep({ value, onChange }: { value: Side | null; onChange: (s: Side) => void }) {
+/** Done: the chosen guide celebrates, with the private link to keep. */
+function Done({ token, names, onOpen }: { token: string; names: string; onOpen: () => void }) {
+  const link = `${location.origin}/w/${token}`
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link)
+      setCopied(true)
+    } catch {
+      window.prompt('Copy your private link:', link)
+    }
+  }
   return (
-    <div role="radiogroup" aria-label="Side" className="space-y-3">
-      <Choice selected={value === 'bride'} onClick={() => onChange('bride')}>
-        <span>
-          <span className="block text-lg font-semibold">Bride's side</span>
-          <span className="block text-sm text-ink/65">Ladki walay</span>
-        </span>
-      </Choice>
-      <Choice selected={value === 'groom'} onClick={() => onChange('groom')}>
-        <span>
-          <span className="block text-lg font-semibold">Groom's side</span>
-          <span className="block text-sm text-ink/65">Larkay walay</span>
-        </span>
-      </Choice>
+    <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] pt-6 text-center md:pt-10">
+      <ShaadiCompanion state="celebrate" size={128} eager named bubble="bottom" say={`Mubarak! ${names ? `${names}’s` : 'Your'} plan is ready.`} />
+      <h2 className="display mt-5 text-[clamp(1.9rem,6vw,2.5rem)] font-semibold text-maroon">Your shaadi plan is ready</h2>
+      <p className="mt-2 max-w-sm text-ink/75">This private link is your key. Save it somewhere safe, like your own WhatsApp chat. Anyone with it can edit.</p>
+      <p className="mt-4 w-full max-w-sm break-all rounded-3xl bg-white px-4 py-3 text-left text-sm font-semibold text-ink ring-1 ring-ink/10">{link}</p>
+      <div className="mt-4 flex w-full max-w-sm flex-col gap-3">
+        <button type="button" onClick={copy} className="tap btn-glass min-h-12 bg-white ring-1 ring-maroon/20">
+          {copied ? 'Copied ✓' : 'Copy my private link'}
+        </button>
+        <button type="button" onClick={onOpen} className="tap btn-primary min-h-14 text-lg">
+          Open my plan
+        </button>
+      </div>
     </div>
   )
 }
