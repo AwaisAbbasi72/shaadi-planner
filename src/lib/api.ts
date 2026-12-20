@@ -87,7 +87,7 @@ export async function submitRsvp(inviteToken: string, reply: RsvpReply): Promise
 
 // ---------- Wedding settings, budget and loans (admin token) ----------
 
-export type WeddingPatch = Partial<Pick<Wedding, 'total_budget' | 'monthly_income' | 'saved_so_far' | 'gold_rate_per_tola'>>
+export type WeddingPatch = Partial<Pick<Wedding, 'couple_names' | 'city' | 'total_budget' | 'monthly_income' | 'saved_so_far' | 'gold_rate_per_tola'>>
 
 /** Only the keys given are changed. A new gold rate also re-prices gold items on the server. */
 export async function updateWedding(adminToken: string, patch: WeddingPatch): Promise<Wedding> {

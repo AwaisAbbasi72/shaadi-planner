@@ -1,18 +1,23 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import MoneyInput from './MoneyInput'
 import Sheet from './Sheet'
-import ShaadiCompanion from './ShaadiCompanion'
+import ShaadiCompanion, { type CompanionState } from './ShaadiCompanion'
 import Guide, { GUIDE_NAMES, GuideProvider, guideFor } from './Guide'
+import CityPicker from './setup/CityPicker'
+import DateCards from './setup/DateCards'
+import PopChip from './setup/PopChip'
 import { createWedding } from '../lib/api'
+import { cityLine } from '../lib/cities'
 import { eventDate, pkr, VENUE_LABELS } from '../lib/format'
 import { spring } from '../lib/motion'
+import { coupleName, OUR_SHAADI, splitCouple } from '../lib/names'
 import { clearDraft, loadDraft, rememberWedding, saveDraft } from '../lib/saved'
+import { fromLocal, inDays, suggestDates } from '../lib/schedule'
 import type { Side, VenueType } from '../lib/types'
 
 const PRESETS = ['Dholki', 'Mayun', 'Mehndi', 'Nikkah', 'Baraat', 'Walima']
-const VENUE_TYPES: VenueType[] = ['hall', 'home', 'roof', 'street', 'farmhouse', 'other']
 
 interface DraftEvent {
   key: string
@@ -20,62 +25,131 @@ interface DraftEvent {
   local: string // value of <input type="datetime-local">
   venue: string
   venue_type: VenueType
+  auto?: boolean // date is still our suggestion
 }
 
 interface Draft {
   side: Side | null
-  couple_names: string
+  bride_name: string
+  groom_name: string
+  bride_skip: boolean
+  groom_skip: boolean
   city: string
   events: DraftEvent[]
   total_budget: number | null
-  monthly_income: number | null
   saved_so_far: number | null
   gold_rate_per_tola: number | null
 }
 
 const EMPTY: Draft = {
   side: null,
-  couple_names: '',
+  bride_name: '',
+  groom_name: '',
+  bride_skip: false,
+  groom_skip: false,
   city: '',
   events: [],
   total_budget: null,
-  monthly_income: null,
   saved_so_far: null,
   gold_rate_per_tola: null,
 }
 
-const STEPS = ['side', 'names', 'events', 'when', 'budget', 'savings', 'gold', 'review'] as const
+const STEPS = ['side', 'names', 'city', 'events', 'when', 'budget', 'savings', 'gold', 'review'] as const
 type Step = (typeof STEPS)[number]
 
 const TITLES: Record<Step, string> = {
   side: 'Whose side are you planning for?',
   names: 'Who is getting married?',
+  city: 'Which city?',
   events: 'Which functions?',
   when: 'When and where?',
   budget: 'Total budget',
-  savings: 'Income and savings',
+  savings: 'Saved so far',
   gold: 'Gold rate',
   review: 'All set?',
 }
 
-const SAY: Record<Step, string> = {
-  side: 'Salam! Let’s start simple.',
-  names: 'Lovely. Who’s the lucky couple?',
-  events: 'What a lovely pair! Now pick every function you’re hosting.',
-  when: 'Rough dates are fine. You can change them later.',
-  budget: 'Roughly what can the family spend? No judgement!',
-  savings: 'Optional. It helps me build a monthly savings plan.',
-  gold: 'Optional. Gold in tola is easier with today’s rate.',
-  review: 'Looks wonderful. Ready when you are!',
-}
+// Draft format version: older drafts (one couple-names box, income question) are upgraded
+const VERSION = 2
 
 interface Stored {
-  draft: Draft
+  v?: number
+  draft: Draft & { couple_names?: string }
   step: number
+}
+
+function restore(stored: Stored | null): { draft: Draft; step: number } {
+  if (!stored) return { draft: EMPTY, step: 0 }
+  const old = stored.draft ?? {}
+  const names = old.bride_name === undefined && old.couple_names ? splitCouple(old.couple_names) : null
+  const draft: Draft = {
+    ...EMPTY,
+    ...old,
+    ...(names ? { bride_name: names.bride, groom_name: names.groom } : {}),
+  }
+  return { draft, step: stored.v === VERSION ? Math.min(stored.step ?? 0, STEPS.length - 1) : 0 }
 }
 
 function newKey() {
   return Math.random().toString(36).slice(2)
+}
+
+/** Waits a moment after typing stops, so the guide doesn't chatter on every keystroke. */
+function useSettled<T>(value: T, ms = 450): T {
+  const [v, setV] = useState(value)
+  useEffect(() => {
+    const id = setTimeout(() => setV(value), ms)
+    return () => clearTimeout(id)
+  }, [value, ms])
+  return v
+}
+
+/** The guide reacts to each answer. */
+function react(step: Step, d: Draft): { pose: CompanionState; say: string } {
+  switch (step) {
+    case 'names': {
+      const b = d.bride_name.trim()
+      const g = d.groom_name.trim()
+      if (b && g) return { pose: 'blushing', say: `Mashallah! ${b} & ${g}. What a lovely pair.` }
+      if (d.bride_skip && d.groom_skip) return { pose: 'reassuring', say: `No problem. I’ll call it “${OUR_SHAADI}” for now.` }
+      if (b || g) return { pose: 'thinking', say: `${b || g}, lovely! And the other name?` }
+      return { pose: 'thinking', say: 'Lovely. Who’s the lucky couple?' }
+    }
+    case 'city':
+      return d.city ? { pose: 'excited', say: cityLine(d.city) } : { pose: 'curious', say: 'Where’s the shaadi? Tap a city or search.' }
+    case 'events': {
+      const n = d.events.length
+      if (n === 0) return { pose: 'thinking', say: 'Pick every function you’re hosting.' }
+      if (n >= 4) return { pose: 'excited', say: `${n} functions! What a celebration.` }
+      return { pose: 'thumbs_up', say: `${n} ${n === 1 ? 'function' : 'functions'}. Lovely choice!` }
+    }
+    case 'when': {
+      const soonest = Math.min(...d.events.map((e) => inDays(e.local).days ?? Infinity))
+      if (!Number.isFinite(soonest)) return { pose: 'thinking', say: 'Pick the dates. I’ve suggested some to start.' }
+      if (soonest < 0) return { pose: 'reassuring', say: 'One date is in the past. Give it another look?' }
+      if (soonest < 30) return { pose: 'surprised', say: `Only ${soonest} days to go! We’ll move fast together.` }
+      if (soonest < 90) return { pose: 'thinking', say: `${soonest} days to the first function. Plenty to do, plenty of time.` }
+      return { pose: 'relieved', say: `${soonest} days away. Lots of time to plan, shukar!` }
+    }
+    case 'budget': {
+      const b = d.total_budget ?? 0
+      if (!b) return { pose: 'thinking', say: 'Roughly what can the family spend? No judgement!' }
+      if (b >= 5_000_000) return { pose: 'surprised', say: `${pkr(b)}! A grand shaadi. I’ll help it go far.` }
+      return { pose: 'thumbs_up', say: `${pkr(b)}, noted. We’ll make every rupee count.` }
+    }
+    case 'savings':
+      return (d.saved_so_far ?? 0) > 0
+        ? { pose: 'relieved', say: `${pkr(d.saved_so_far)} saved already. Well done!` }
+        : { pose: 'thinking', say: 'Optional. Anything saved already? It shapes the savings plan.' }
+    case 'gold':
+      return d.gold_rate_per_tola
+        ? { pose: 'thinking', say: 'Got it. I’ll price gold by the tola.' }
+        : { pose: 'curious', say: 'Optional. Gold in tola is easier with today’s rate.' }
+    case 'review':
+      return { pose: 'thumbs_up', say: 'Looks wonderful. Ready when you are!' }
+    default:
+      return { pose: 'wave', say: 'Salam! Let’s start simple.' }
+  }
 }
 
 export default function SetupSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -97,24 +171,36 @@ export default function SetupSheet({ open, onClose }: { open: boolean; onClose: 
 }
 
 function SetupFlow({ onClose, created, onCreated }: { onClose: () => void; created: string | null; onCreated: (token: string) => void }) {
-  const [stored] = useState(() => loadDraft<Stored>())
-  const [stepIndex, setStepIndex] = useState(() => Math.min(stored?.step ?? 0, STEPS.length - 1))
-  const [draft, setDraft] = useState<Draft>(() => ({ ...EMPTY, ...stored?.draft }))
+  const [initial] = useState(() => restore(loadDraft<Stored>()))
+  const [stepIndex, setStepIndex] = useState(initial.step)
+  const [draft, setDraft] = useState<Draft>(initial.draft)
   const [dir, setDir] = useState(1)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const reduce = useReducedMotion()
+  const scroller = useRef<HTMLDivElement>(null)
 
   // Keep a draft so closing the sheet never loses answers
-  useEffect(() => saveDraft({ draft, step: stepIndex } satisfies Stored), [draft, stepIndex])
+  useEffect(() => saveDraft({ v: VERSION, draft, step: stepIndex } satisfies Stored), [draft, stepIndex])
 
   const step = STEPS[stepIndex]
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))
+  const names = coupleName(draft.bride_name, draft.groom_name)
+
+  // Fill in suggested dates when the dates step opens (and keep them in step with the user's changes)
+  useEffect(() => {
+    if (step === 'when') setDraft((d) => ({ ...d, events: suggestDates(d.events) }))
+  }, [step])
+
+  const settled = useSettled(draft)
+  const mood = error ? { pose: 'reassuring' as CompanionState, say: error } : react(step, settled)
 
   const valid: Record<Step, boolean> = {
     side: draft.side !== null,
-    names: draft.couple_names.trim().length > 1,
+    names: (draft.bride_name.trim().length > 0 || draft.bride_skip) && (draft.groom_name.trim().length > 0 || draft.groom_skip),
+    city: true,
     events: draft.events.length > 0,
-    when: draft.events.every((e) => e.name.trim() && e.local),
+    when: draft.events.every((e) => e.name.trim() && fromLocal(e.local)),
     budget: (draft.total_budget ?? 0) > 0,
     savings: true,
     gold: true,
@@ -125,6 +211,7 @@ function SetupFlow({ onClose, created, onCreated }: { onClose: () => void; creat
     setError(null)
     setDir(delta)
     setStepIndex((i) => Math.min(Math.max(i + delta, 0), STEPS.length - 1))
+    scroller.current?.scrollTo({ top: 0 })
   }
 
   async function submit() {
@@ -134,20 +221,20 @@ function SetupFlow({ onClose, created, onCreated }: { onClose: () => void; creat
     try {
       const token = await createWedding({
         side: draft.side,
-        couple_names: draft.couple_names.trim(),
+        couple_names: names,
         city: draft.city.trim(),
         total_budget: draft.total_budget ?? 0,
-        monthly_income: draft.monthly_income,
+        monthly_income: null, // asked later, in Budget's savings plan
         saved_so_far: draft.saved_so_far ?? 0,
         gold_rate_per_tola: draft.gold_rate_per_tola,
         events: draft.events.map((e) => ({
           name: e.name.trim(),
-          starts_at: new Date(e.local).toISOString(),
+          starts_at: fromLocal(e.local)!.toISOString(),
           venue: e.venue.trim(),
           venue_type: e.venue_type,
         })),
       })
-      rememberWedding(token, draft.couple_names.trim())
+      rememberWedding(token, names)
       clearDraft()
       onCreated(token)
     } catch {
@@ -157,22 +244,22 @@ function SetupFlow({ onClose, created, onCreated }: { onClose: () => void; creat
   }
 
   const isLast = step === 'review'
-  const optional = step === 'savings' || step === 'gold'
+  const optional = step === 'city' || step === 'savings' || step === 'gold'
   const filledOptional =
-    (step === 'savings' && (draft.monthly_income != null || draft.saved_so_far != null)) ||
-    (step === 'gold' && draft.gold_rate_per_tola != null)
+    (step === 'city' && !!draft.city) || (step === 'savings' && draft.saved_so_far != null) || (step === 'gold' && draft.gold_rate_per_tola != null)
+  const pct = ((stepIndex + 1) / STEPS.length) * 100
 
   if (created) {
     return (
       <GuideProvider side={draft.side}>
-        <Done token={created} names={draft.couple_names.trim()} onOpen={onClose} />
+        <Done token={created} names={names} onOpen={onClose} />
       </GuideProvider>
     )
   }
 
   return (
     <GuideProvider side={draft.side}>
-      {/* Back · progress · close */}
+      {/* Back · progress with a sparkle at its leading edge · close */}
       <header className="flex shrink-0 items-center gap-3 px-3 pb-1 md:pt-3">
         <button
           type="button"
@@ -186,24 +273,25 @@ function SetupFlow({ onClose, created, onCreated }: { onClose: () => void; creat
           </svg>
         </button>
         <div
-          className="flex flex-1 gap-1"
+          className="relative h-2 flex-1 rounded-full bg-ink/10"
           role="progressbar"
           aria-valuemin={1}
           aria-valuemax={STEPS.length}
           aria-valuenow={stepIndex + 1}
           aria-label={`Question ${stepIndex + 1} of ${STEPS.length}`}
         >
-          {STEPS.map((s, i) => (
-            <div key={s} className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink/10">
-              <motion.div
-                className="h-full rounded-full bg-gold"
-                initial={false}
-                animate={{ scaleX: i <= stepIndex ? 1 : 0 }}
-                style={{ originX: 0 }}
-                transition={spring}
-              />
-            </div>
-          ))}
+          <motion.div
+            className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-gold to-[#E8C979]"
+            initial={false}
+            animate={{ width: `${pct}%` }}
+            transition={reduce ? { duration: 0 } : { type: 'spring', bounce: 0.3, duration: 0.6 }}
+          >
+            <span aria-hidden className="progress-sparkle absolute -right-2 top-1/2 -mt-2 block size-4">
+              <svg viewBox="0 0 16 16" className="size-full">
+                <path d="M8 0c.6 4.2 3.8 7.4 8 8-4.2.6-7.4 3.8-8 8-.6-4.2-3.8-7.4-8-8 4.2-.6 7.4-3.8 8-8z" fill="#FFE7A8" stroke="#C9A24B" strokeWidth=".8" />
+              </svg>
+            </span>
+          </motion.div>
         </div>
         <button type="button" onClick={onClose} aria-label="Close, your answers are kept" className="tap flex size-11 items-center justify-center rounded-full text-ink">
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
@@ -212,18 +300,11 @@ function SetupFlow({ onClose, created, onCreated }: { onClose: () => void; creat
         </button>
       </header>
 
-      <div className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-        {/* Step 1 has both guides on the cards; after that, the chosen guide leads */}
+      <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+        {/* Step 1 has both guides on the cards; after that, the chosen guide leads and reacts */}
         {step !== 'side' && (
           <div className="px-6 pt-3">
-            <ShaadiCompanion
-              state={error ? 'reassuring' : step === 'events' && draft.couple_names.trim() ? 'blushing' : step === 'review' ? 'thumbs_up' : 'thinking'}
-              say={error ?? SAY[step]}
-              named
-              size={64}
-              bubble="right"
-              eager
-            />
+            <ShaadiCompanion state={mood.pose} say={mood.say} named size={64} bubble="right" eager burstKey={`${step}-${mood.pose}`} />
           </div>
         )}
         <AnimatePresence mode="popLayout" initial={false} custom={dir}>
@@ -231,14 +312,14 @@ function SetupFlow({ onClose, created, onCreated }: { onClose: () => void; creat
             key={step}
             custom={dir}
             variants={{
-              enter: (d: number) => ({ x: d * 48, opacity: 0 }),
-              center: { x: 0, opacity: 1 },
-              exit: (d: number) => ({ x: d * -48, opacity: 0 }),
+              enter: (d: number) => ({ x: d * 64, opacity: 0, scale: 0.98 }),
+              center: { x: 0, opacity: 1, scale: 1 },
+              exit: (d: number) => ({ x: d * -64, opacity: 0, scale: 0.98 }),
             }}
             initial="enter"
             animate="center"
             exit="exit"
-            transition={spring}
+            transition={reduce ? { duration: 0.2 } : { type: 'spring', bounce: 0.2, duration: 0.5 }}
             className="px-6 pb-6 pt-5"
           >
             <p className="eyebrow text-maroon/70">
@@ -248,8 +329,16 @@ function SetupFlow({ onClose, created, onCreated }: { onClose: () => void; creat
             <div className="mt-6">
               {step === 'side' && <SideStep value={draft.side} onChange={(side) => set({ side })} />}
               {step === 'names' && <NamesStep draft={draft} set={set} />}
+              {step === 'city' && <CityPicker value={draft.city} onChange={(city) => set({ city })} />}
               {step === 'events' && <EventsStep events={draft.events} onChange={(events) => set({ events })} />}
-              {step === 'when' && <WhenStep events={draft.events} onChange={(events) => set({ events })} />}
+              {step === 'when' && (
+                <DateCards
+                  events={draft.events}
+                  onChange={(key, patch) =>
+                    setDraft((d) => ({ ...d, events: suggestDates(d.events.map((e) => (e.key === key ? { ...e, ...patch } : e))) }))
+                  }
+                />
+              )}
               {step === 'budget' && (
                 <MoneyInput
                   label="How much can you spend in total?"
@@ -260,10 +349,12 @@ function SetupFlow({ onClose, created, onCreated }: { onClose: () => void; creat
                 />
               )}
               {step === 'savings' && (
-                <div className="space-y-6">
-                  <MoneyInput label="Monthly household income" value={draft.monthly_income} onChange={(monthly_income) => set({ monthly_income })} />
-                  <MoneyInput label="Saved so far for the shaadi" value={draft.saved_so_far} onChange={(saved_so_far) => set({ saved_so_far })} />
-                </div>
+                <MoneyInput
+                  label="Saved so far for the shaadi"
+                  value={draft.saved_so_far}
+                  onChange={(saved_so_far) => set({ saved_so_far })}
+                  hint="Optional. You can add your monthly income later in Budget, for a savings plan."
+                />
               )}
               {step === 'gold' && (
                 <div className="space-y-4">
@@ -282,7 +373,7 @@ function SetupFlow({ onClose, created, onCreated }: { onClose: () => void; creat
                   </a>
                 </div>
               )}
-              {step === 'review' && <Review draft={draft} />}
+              {step === 'review' && <Review draft={draft} names={names} />}
             </div>
           </motion.div>
         </AnimatePresence>
@@ -377,39 +468,97 @@ function Done({ token, names, onOpen }: { token: string; names: string; onOpen: 
   )
 }
 
-function TextField({
+
+/** One name box with its own "Skip for now". */
+function NameBox({
   label,
+  hint,
   value,
+  skipped,
   onChange,
-  placeholder,
+  onSkip,
   autoFocus,
 }: {
   label: string
+  hint: string
   value: string
+  skipped: boolean
   onChange: (v: string) => void
-  placeholder?: string
+  onSkip: (skip: boolean) => void
   autoFocus?: boolean
 }) {
   return (
-    <label className="block space-y-2">
-      <span className="block text-sm font-semibold text-ink/75">{label}</span>
-      <input
-        className="field min-h-14 w-full px-4 text-lg outline-none placeholder:text-ink/35"
-        value={value}
-        placeholder={placeholder}
-        autoFocus={autoFocus}
-        maxLength={120}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </label>
+    <div className="space-y-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <label className="text-sm font-semibold text-ink/75" htmlFor={`name-${label}`}>
+          {label}
+        </label>
+        {!skipped && !value.trim() && (
+          <button type="button" onClick={() => onSkip(true)} className="tap min-h-11 rounded-full px-2 text-sm font-semibold text-maroon underline underline-offset-4">
+            Skip for now
+          </button>
+        )}
+      </div>
+      <AnimatePresence mode="wait" initial={false}>
+        {skipped ? (
+          <motion.div
+            key="skipped"
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.96 }}
+            transition={spring}
+            className="flex min-h-14 items-center justify-between gap-2 rounded-[1.25rem] bg-ink/5 px-4"
+          >
+            <span className="text-ink/60">Skipped. Add it any time from home.</span>
+            <button type="button" onClick={() => onSkip(false)} className="tap min-h-11 rounded-full bg-white px-4 text-sm font-semibold text-maroon ring-1 ring-maroon/15">
+              Add name
+            </button>
+          </motion.div>
+        ) : (
+          <motion.input
+            key="input"
+            id={`name-${label}`}
+            initial={{ opacity: 0, scale: 0.98 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.98 }}
+            transition={spring}
+            className="field min-h-14 w-full px-4 text-lg outline-none placeholder:text-ink/35"
+            value={value}
+            placeholder={hint}
+            autoFocus={autoFocus}
+            autoComplete="off"
+            maxLength={60}
+            onChange={(e) => onChange(e.target.value)}
+          />
+        )}
+      </AnimatePresence>
+    </div>
   )
 }
 
 function NamesStep({ draft, set }: { draft: Draft; set: (p: Partial<Draft>) => void }) {
   return (
     <div className="space-y-5">
-      <TextField label="Couple names" value={draft.couple_names} onChange={(couple_names) => set({ couple_names })} placeholder="Ayesha & Hamza" autoFocus />
-      <TextField label="City" value={draft.city} onChange={(city) => set({ city })} placeholder="Lahore" />
+      <NameBox
+        label="Bride’s name"
+        hint="e.g. Ayesha"
+        value={draft.bride_name}
+        skipped={draft.bride_skip}
+        onChange={(bride_name) => set({ bride_name })}
+        onSkip={(bride_skip) => set({ bride_skip, bride_name: '' })}
+        autoFocus={!draft.bride_skip}
+      />
+      <NameBox
+        label="Groom’s name"
+        hint="e.g. Hamza"
+        value={draft.groom_name}
+        skipped={draft.groom_skip}
+        onChange={(groom_name) => set({ groom_name })}
+        onSkip={(groom_skip) => set({ groom_skip, groom_name: '' })}
+      />
+      <p className="text-sm text-ink/60">
+        Shows as <span className="font-semibold text-ink">{coupleName(draft.bride_name, draft.groom_name)}</span>. You can change it later.
+      </p>
     </div>
   )
 }
@@ -420,7 +569,7 @@ function EventsStep({ events, onChange }: { events: DraftEvent[]; onChange: (e: 
 
   const add = (name: string) => {
     if (!name.trim() || has(name)) return
-    const next = [...events, { key: newKey(), name: name.trim(), local: '', venue: '', venue_type: 'hall' as VenueType }]
+    const next = [...events, { key: newKey(), name: name.trim(), local: '', venue: '', venue_type: 'hall' as VenueType, auto: true }]
     // Keep presets in traditional order, custom ones after
     const order = (n: string) => {
       const i = PRESETS.indexOf(n)
@@ -437,18 +586,10 @@ function EventsStep({ events, onChange }: { events: DraftEvent[]; onChange: (e: 
         {[...PRESETS, ...customs.map((e) => e.name)].map((p) => {
           const on = has(p)
           return (
-            <button
-              key={p}
-              type="button"
-              aria-pressed={on}
-              onClick={() => toggle(p)}
-              className={`tap min-h-11 rounded-full px-4 text-base font-semibold transition-colors ${
-                on ? 'bg-maroon text-ivory' : 'bg-white text-ink ring-1 ring-ink/10'
-              }`}
-            >
-              {on ? '✓ ' : '+ '}
+            <PopChip key={p} on={on} onClick={() => toggle(p)}>
+              <span aria-hidden>{on ? '✓' : '+'}</span>
               {p}
-            </button>
+            </PopChip>
           )
         })}
       </div>
@@ -476,57 +617,6 @@ function EventsStep({ events, onChange }: { events: DraftEvent[]; onChange: (e: 
   )
 }
 
-function WhenStep({ events, onChange }: { events: DraftEvent[]; onChange: (e: DraftEvent[]) => void }) {
-  const update = (key: string, patch: Partial<DraftEvent>) => onChange(events.map((e) => (e.key === key ? { ...e, ...patch } : e)))
-  return (
-    <div className="space-y-4">
-      {events.map((ev) => (
-        <div key={ev.key} className="space-y-4 rounded-3xl bg-white p-4 shadow-[0_1px_2px_rgb(42_26_31/0.06),0_8px_24px_rgb(42_26_31/0.06)]">
-          <h3 className="display text-2xl font-semibold text-maroon">{ev.name}</h3>
-          <label className="block space-y-1.5">
-            <span className="text-sm font-semibold text-ink/75">Date and time</span>
-            <input
-              type="datetime-local"
-              value={ev.local}
-              onChange={(e) => update(ev.key, { local: e.target.value })}
-              className="field min-h-12 w-full px-4 text-base outline-none"
-            />
-          </label>
-          <label className="block space-y-1.5">
-            <span className="text-sm font-semibold text-ink/75">Venue (optional)</span>
-            <input
-              value={ev.venue}
-              onChange={(e) => update(ev.key, { venue: e.target.value })}
-              placeholder="e.g. Royal Palm, Lahore"
-              maxLength={160}
-              className="field min-h-12 w-full px-4 text-base outline-none placeholder:text-ink/40"
-            />
-          </label>
-          <div className="space-y-1.5">
-            <span className="text-sm font-semibold text-ink/75">Venue type</span>
-            <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-              {VENUE_TYPES.map((vt) => (
-                <button
-                  key={vt}
-                  type="button"
-                  aria-pressed={ev.venue_type === vt}
-                  onClick={() => update(ev.key, { venue_type: vt })}
-                  className={`tap min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold transition-colors ${
-                    ev.venue_type === vt ? 'bg-gold text-ink' : 'bg-ink/5 text-ink/75'
-                  }`}
-                >
-                  {VENUE_LABELS[vt]}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      ))}
-      {events.some((e) => !e.local) && <p className="text-sm text-ink/65">Add a date and time to each function to continue.</p>}
-    </div>
-  )
-}
-
 function Row({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-3">
@@ -536,28 +626,30 @@ function Row({ label, value }: { label: string; value: ReactNode }) {
   )
 }
 
-function Review({ draft }: { draft: Draft }) {
+function Review({ draft, names }: { draft: Draft; names: string }) {
   return (
     <div className="space-y-4">
       <dl className="divide-y divide-ink/5 rounded-3xl bg-white px-4">
         <Row label="Side" value={draft.side === 'bride' ? "Bride's side" : "Groom's side"} />
-        <Row label="Couple" value={draft.couple_names} />
+        <Row label="Couple" value={names} />
         {draft.city && <Row label="City" value={draft.city} />}
         <Row label="Budget" value={<span className="tabular">{pkr(draft.total_budget)}</span>} />
-        {draft.monthly_income != null && <Row label="Monthly income" value={<span className="tabular">{pkr(draft.monthly_income)}</span>} />}
         {draft.saved_so_far != null && <Row label="Saved so far" value={<span className="tabular">{pkr(draft.saved_so_far)}</span>} />}
         {draft.gold_rate_per_tola != null && <Row label="Gold / tola" value={<span className="tabular">{pkr(draft.gold_rate_per_tola)}</span>} />}
       </dl>
       <ul className="divide-y divide-ink/5 rounded-3xl bg-white px-4">
-        {draft.events.map((e) => (
-          <li key={e.key} className="py-3">
-            <p className="font-semibold text-maroon">{e.name}</p>
-            <p className="text-sm text-ink/65">
-              {e.local ? eventDate(new Date(e.local).toISOString()) : 'No date'} · {VENUE_LABELS[e.venue_type]}
-              {e.venue ? ` · ${e.venue}` : ''}
-            </p>
-          </li>
-        ))}
+        {draft.events.map((e) => {
+          const d = fromLocal(e.local)
+          return (
+            <li key={e.key} className="py-3">
+              <p className="font-semibold text-maroon">{e.name}</p>
+              <p className="text-sm text-ink/65">
+                {d ? eventDate(d.toISOString()) : 'No date'} · {VENUE_LABELS[e.venue_type]}
+                {e.venue ? ` · ${e.venue}` : ''}
+              </p>
+            </li>
+          )
+        })}
       </ul>
       <p className="text-sm text-ink/65">No login needed. You'll get a private link to your plan. Keep it safe: anyone with it can edit.</p>
     </div>

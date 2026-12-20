@@ -252,7 +252,15 @@ body {
     linear-gradient(225deg, var(--color-ivory) 50%, transparent 50%) 0 0 / 16px 8px repeat-x;
 }
 
+/* Setup progress bar: a little sparkle twinkling at the leading edge */
+@keyframes sparkle-spin {
+  0%, 100% { transform: rotate(0deg) scale(0.85); opacity: 0.8; }
+  50%      { transform: rotate(90deg) scale(1.15); opacity: 1; }
+}
+.progress-sparkle { animation: sparkle-spin 1.6s ease-in-out infinite; filter: drop-shadow(0 0 4px rgb(255 214 140 / 0.9)); }
+
 @media (prefers-reduced-motion: reduce) {
+  .progress-sparkle { animation: none; }
   .chip-icon .steam, .chip-icon .spark, .chip-icon .lid { animation: none !important; }
 }
 

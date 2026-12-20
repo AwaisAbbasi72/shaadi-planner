@@ -10,7 +10,10 @@ import { TABS } from '../components/TabBar'
 import { countdown } from '../lib/countdown'
 import { eventDate, num, pkr, VENUE_LABELS } from '../lib/format'
 import { spring } from '../lib/motion'
-import { bannerDismissed, dismissBanner } from '../lib/saved'
+import { bannerDismissed, dismissBanner, rememberWedding } from '../lib/saved'
+import Sheet from '../components/Sheet'
+import { coupleName, OUR_SHAADI, splitCouple } from '../lib/names'
+import { useBudgetActions } from '../lib/useBudgetActions'
 import { useNow } from '../lib/useNow'
 import { useWeddingData } from './WeddingShell'
 
@@ -77,6 +80,7 @@ export default function Dashboard() {
   const mins = Math.floor((ms % 3_600_000) / 60_000)
 
   const visit = useVisit(token, invite_stats.coming)
+  const [editNames, setEditNames] = useState(false)
   const late = isLateNight(now)
   // Mubarak on a brand-new plan; sleepy after 11 PM; namaste when coming back; wave the first time
   const pose: CompanionState = justCreated ? 'celebrate' : late ? 'sleepy' : visit.returning ? 'namaste' : 'wave'
@@ -115,8 +119,20 @@ export default function Dashboard() {
           {wedding.city ? ` · ${wedding.city}` : ''}
         </p>
         <h1 className="display mt-1 text-[clamp(2.1rem,6.5vw,4rem)] font-semibold text-maroon md:max-w-[calc(100%-10rem)]">
-          Salam, {wedding.couple_names}!
+          {wedding.couple_names === OUR_SHAADI ? 'Salam! Let’s plan Our Shaadi.' : `Salam, ${wedding.couple_names}!`}
         </h1>
+        <button
+          type="button"
+          onClick={() => setEditNames(true)}
+          className={`tap mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full text-sm font-semibold text-maroon ${
+            wedding.couple_names === OUR_SHAADI ? 'bg-maroon/10 px-4' : 'px-1 underline underline-offset-4'
+          }`}
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden>
+            <path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+          </svg>
+          {wedding.couple_names === OUR_SHAADI ? 'Add the couple’s names' : 'Edit names'}
+        </button>
         {next?.starts_at ? (
           <>
             <p className="mt-2 text-[1.05rem] text-ink/80">
@@ -293,6 +309,7 @@ export default function Dashboard() {
           <LayoutCard />
         </div>
       </div>
+      <EditNamesSheet open={editNames} onClose={() => setEditNames(false)} />
     </main>
   )
 }
@@ -337,6 +354,75 @@ function Stat({ value, label, accent }: { value: number; label: string; accent?:
       <p className="display tabular text-[1.75rem] font-semibold">{num(value)}</p>
       <p className={`text-[0.72rem] font-semibold uppercase tracking-wide ${accent ? 'text-gold-light' : 'text-ink/65'}`}>{label}</p>
     </div>
+  )
+}
+
+/** Edit the couple's names (bride and groom in separate boxes, either can stay empty). */
+function EditNamesSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return (
+    <Sheet open={open} onClose={onClose} label="Edit the couple’s names">
+      {open && <EditNamesForm onClose={onClose} />}
+    </Sheet>
+  )
+}
+
+function EditNamesForm({ onClose }: { onClose: () => void }) {
+  const { token, data, isDemo } = useWeddingData()
+  const actions = useBudgetActions()
+  const start = splitCouple(data.wedding.couple_names)
+  const [bride, setBride] = useState(start.bride)
+  const [groom, setGroom] = useState(start.groom)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState(false)
+  const names = coupleName(bride, groom)
+
+  const save = async () => {
+    setSaving(true)
+    setError(false)
+    try {
+      await actions.updateWedding({ couple_names: names })
+      if (!isDemo) rememberWedding(token, names)
+      onClose()
+    } catch {
+      setError(true)
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form
+      className="min-h-0 flex-1 overflow-y-auto px-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] pt-2 md:pt-6"
+      onSubmit={(e) => {
+        e.preventDefault()
+        save()
+      }}
+    >
+      <ShaadiCompanion
+        state={error ? 'reassuring' : bride.trim() && groom.trim() ? 'blushing' : 'thinking'}
+        say={error ? 'That didn’t save. Check your internet and try again.' : 'Who’s the lucky couple?'}
+        named
+        size={60}
+        bubble="right"
+      />
+      <h2 className="display mt-4 text-3xl font-semibold text-maroon">The couple</h2>
+      <div className="mt-5 space-y-4">
+        {[
+          { label: 'Bride’s name', v: bride, set: setBride, hint: 'e.g. Ayesha' },
+          { label: 'Groom’s name', v: groom, set: setGroom, hint: 'e.g. Hamza' },
+        ].map((f) => (
+          <label key={f.label} className="block space-y-2">
+            <span className="block text-sm font-semibold text-ink/75">{f.label}</span>
+            <input value={f.v} onChange={(e) => f.set(e.target.value)} placeholder={f.hint} maxLength={60} autoComplete="off" className="field min-h-14 w-full px-4 text-lg outline-none placeholder:text-ink/35" />
+          </label>
+        ))}
+      </div>
+      <p className="mt-3 text-sm text-ink/60">
+        Shows as <span className="font-semibold text-ink">{names}</span>
+      </p>
+      <button type="submit" disabled={saving} className="tap btn-primary mt-5 min-h-14 w-full text-lg">
+        {saving ? 'Saving…' : 'Save names'}
+      </button>
+    </form>
   )
 }
 
