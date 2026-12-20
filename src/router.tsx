@@ -4,6 +4,7 @@ import Landing, { HomeRedirect } from './pages/Landing'
 import Placeholder from './pages/Placeholder'
 import Dashboard from './pages/Dashboard'
 import WeddingShell from './pages/WeddingShell'
+import { OpeningHold } from './lib/opening'
 
 // Each tab is its own chunk, so the first screen loads less JavaScript.
 const loadBudget = () => import('./pages/Budget')
@@ -22,15 +23,19 @@ if (typeof window !== 'undefined' && !location.pathname.startsWith('/i/')) {
   window.addEventListener('load', () => ('requestIdleCallback' in window ? requestIdleCallback(warm, { timeout: 4000 }) : setTimeout(warm, 2000)), { once: true })
 }
 
+// Each fallback holds the opening animation (on a fresh page load) until its screen has arrived
 const tabFallback = (
   <div className="space-y-4 pt-2" aria-busy="true" aria-label="Loading">
+    <OpeningHold />
     {[96, 208, 128].map((h) => (
       <div key={h} className="glass animate-pulse rounded-[2rem]" style={{ height: h }} />
     ))}
   </div>
 )
 const plannerFallback = (
-  <div className="fixed inset-0 z-40 lg:left-[var(--rail-w)]" style={{ background: 'linear-gradient(180deg,#4A587A 0%,#8C7FA0 45%,#D9A9A2 80%,#EBC0A6 100%)' }} aria-busy="true" aria-label="Opening the planner" />
+  <div className="fixed inset-0 z-40 lg:left-[var(--rail-w)]" style={{ background: 'linear-gradient(180deg,#4A587A 0%,#8C7FA0 45%,#D9A9A2 80%,#EBC0A6 100%)' }} aria-busy="true" aria-label="Opening the planner">
+    <OpeningHold />
+  </div>
 )
 const cardFallback = <div className="min-h-dvh bg-dusk" aria-busy="true" aria-label="Opening your invitation" />
 

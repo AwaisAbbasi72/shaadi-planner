@@ -9,6 +9,8 @@ import { GuideProvider } from '../components/Guide'
 import { BottomBar, SideBar, TITLES, type NavId } from '../components/Nav'
 import Wordmark from '../components/Wordmark'
 import { getWedding } from '../lib/api'
+import { riseDelay, useHoldOpening, useOpeningPhase } from '../lib/opening'
+import { useMediaQuery } from '../lib/useMediaQuery'
 import { DEMO_TOKEN, getDemo, setDemo } from '../lib/demo'
 import { rememberWedding } from '../lib/saved'
 import type { WeddingBundle } from '../lib/types'
@@ -43,6 +45,9 @@ export default function WeddingShell() {
   const isDemo = adminToken === DEMO_TOKEN
   const [state, setState] = useState<State>(() => (isDemo ? { status: 'ok', data: getDemo() } : { status: 'loading' }))
   const [setupOpen, setSetupOpen] = useState(false)
+  // On a fresh page load the opening animation stays up until the plan has loaded
+  useHoldOpening(state.status === 'loading')
+  const opened = useOpeningPhase() === 'done'
 
   const load = useCallback(async () => {
     if (isDemo) return
@@ -91,11 +96,11 @@ export default function WeddingShell() {
   }, [pathname, search])
   const closeTour = useCallback(() => setTourOpen(false), [])
   useEffect(() => {
-    if (!ready || !onHome || setupOpen || tourDone()) return
+    if (!ready || !opened || !onHome || setupOpen || tourDone()) return
     // A brand-new plan gets a moment to celebrate first
     const id = window.setTimeout(() => setTourOpen(true), search.includes('new=1') ? 2200 : 1100)
     return () => clearTimeout(id)
-  }, [ready, onHome, setupOpen, search])
+  }, [ready, opened, onHome, setupOpen, search])
   // "Show me around": from another tab, go home first and start once the dashboard is on screen
   const [tourAsked, setTourAsked] = useState(false)
   const showTour = useCallback(() => {
@@ -186,13 +191,16 @@ export default function WeddingShell() {
 }
 
 function ShellHeader({ isDemo, onStart, onTour }: { isDemo: boolean; onStart: () => void; onTour: () => void }) {
+  // Only the logo that is actually on screen receives the opening's logo glide
+  const sm = useMediaQuery('(min-width: 640px)')
+  const lg = useMediaQuery('(min-width: 1024px)')
   return (
     <div className="flex min-h-11 items-center gap-2">
       {/* From 1024px the side bar carries the logo and "Show me around" */}
-      <span className="sm:hidden"><Wordmark compact /></span>
-      <span className="hidden sm:inline-flex lg:hidden"><Wordmark /></span>
+      <span className="sm:hidden"><Wordmark compact glide={!sm} /></span>
+      <span className="hidden sm:inline-flex lg:hidden"><Wordmark glide={sm && !lg} /></span>
       {isDemo && (
-        <span className="glass inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-ink">
+        <span className="rise glass inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-ink">
           <span className="size-2 rounded-full bg-gold" aria-hidden />
           Demo<span className="hidden min-[400px]:inline"> wedding</span>
         </span>
@@ -201,7 +209,8 @@ function ShellHeader({ isDemo, onStart, onTour }: { isDemo: boolean; onStart: ()
         type="button"
         onClick={onTour}
         aria-label="Show me around"
-        className="tap glass ml-auto inline-flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-full font-semibold text-ink md:w-auto md:px-4 lg:hidden"
+        style={riseDelay(40)}
+        className="rise tap glass ml-auto inline-flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-full font-semibold text-ink md:w-auto md:px-4 lg:hidden"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden className="text-maroon">
           <circle cx="12" cy="12" r="9.5" stroke="currentColor" strokeWidth="2" />
@@ -210,7 +219,7 @@ function ShellHeader({ isDemo, onStart, onTour }: { isDemo: boolean; onStart: ()
         <span className="hidden md:inline">Show me around</span>
       </button>
       {isDemo && (
-        <button type="button" onClick={onStart} data-tour="start" className="tap btn-primary min-h-11 shrink-0 px-4 text-[0.95rem] lg:ml-auto">
+        <button type="button" onClick={onStart} data-tour="start" style={riseDelay(60)} className="rise tap btn-primary min-h-11 shrink-0 px-4 text-[0.95rem] lg:ml-auto">
           Start my plan
         </button>
       )}
@@ -229,7 +238,8 @@ function Frame({ header, tabs, children }: { header?: ReactNode; tabs?: ReactNod
       >
         <div className="mx-auto max-w-[1200px]">{header ?? <Wordmark />}</div>
       </header>
-      <div className="mx-auto max-w-[1200px] px-4 md:px-8">{children}</div>
+      {/* rise-page: after the opening, the page's cards rise in one after another */}
+      <div className="rise-page mx-auto max-w-[1200px] px-4 md:px-8">{children}</div>
       {tabs}
     </div>
   )

@@ -5,6 +5,8 @@ import Sheet from './Sheet'
 import Wordmark from './Wordmark'
 import { countdown } from '../lib/countdown'
 import { spring } from '../lib/motion'
+import { riseDelay } from '../lib/opening'
+import { useMediaQuery } from '../lib/useMediaQuery'
 import { useNow } from '../lib/useNow'
 import type { WeddingEvent } from '../lib/types'
 
@@ -130,6 +132,8 @@ export function SideBar({ base, isDemo, quickOpen, onQuick, onTour, onStartPlan,
   const [collapsed, setCollapsed] = useCollapsed()
   const active = useActive(base)
   const navigate = useNavigate()
+  // The bar only shows from 1024px; only then does the opening's logo glide into it
+  const shown = useMediaQuery('(min-width: 1024px)')
   const [taps, setTaps] = useState<Partial<Record<NavId, number>>>({})
   const tap = (id: NavId) => setTaps((t) => ({ ...t, [id]: (t[id] ?? 0) + 1 }))
   const plansLabel = isDemo ? 'Start my plan' : TITLES.plans
@@ -144,35 +148,47 @@ export function SideBar({ base, isDemo, quickOpen, onQuick, onTour, onStartPlan,
   return (
     <motion.nav
       aria-label="Sections"
-      className="glass-dark fixed bottom-4 left-4 top-4 z-30 hidden flex-col overflow-hidden rounded-[2rem] text-ivory lg:flex"
+      className="glass-ivory fixed bottom-4 left-4 top-4 z-30 hidden flex-col overflow-hidden rounded-[28px] text-ink lg:flex"
       initial={false}
       animate={{ width: collapsed ? '5rem' : '16rem' }}
       transition={spring}
     >
-      <div className={`shrink-0 px-4 pb-3 pt-4 ${collapsed ? 'flex flex-col items-center px-2' : ''}`}>
-        <Wordmark compact={collapsed} />
+      <div className={`shrink-0 pb-4 pt-4 ${collapsed ? 'flex flex-col items-center px-2' : 'px-5'}`}>
+        <Wordmark compact={collapsed} tone="dark" glide={shown} />
         <NextUp couple={couple} events={events} compact={collapsed} />
       </div>
+      <div className={`h-px shrink-0 bg-ink/10 ${collapsed ? 'mx-4' : 'mx-5'}`} aria-hidden />
 
-      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-3 pb-2">
-        {GROUPS.map((g) => (
-          <div key={g.title} className="mt-3 first:mt-1">
+      {/* Soft edges where the links scroll under (shorter laptop screens) */}
+      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-3 pb-6 [mask-image:linear-gradient(to_bottom,transparent_0,#000_0.75rem,#000_calc(100%-1.5rem),transparent)]">
+        {GROUPS.map((g, gi) => (
+          <div key={g.title} className="rise mt-4 first:mt-3" style={riseDelay(300 + gi * 50)}>
             {collapsed ? (
-              <div className="mx-auto my-2 h-px w-8 bg-ivory/20" aria-hidden />
+              gi > 0 && <div className="mx-auto mb-3 h-px w-8 bg-ink/10" aria-hidden />
             ) : (
-              <p className="eyebrow px-3 pb-1 text-[0.68rem] text-ivory/60">{g.title}</p>
+              <p className="px-4 pb-1.5 text-[0.7rem] font-bold uppercase tracking-[0.12em] text-gold-deep">{g.title}</p>
             )}
-            <ul className="space-y-0.5">
+            <ul className="space-y-1">
               {g.items.map((id) => {
                 const label = id === 'plans' ? plansLabel : TITLES[id]
-                const on = active === id || (id === 'quick' && quickOpen)
-                const cls = `tap relative flex min-h-11 w-full items-center gap-3 rounded-full text-[0.95rem] font-semibold ${
-                  collapsed ? 'justify-center px-0' : 'px-3'
-                } ${on ? 'text-ink' : 'text-ivory/90 hover:bg-ivory/10 hover:text-ivory'}`
+                // One pill at a time: while the quick expense panel is open it sits on "Quick Expenses"
+                const on = (quickOpen ? 'quick' : active) === id
+                const cls = `tap relative flex h-12 w-full items-center gap-3 rounded-full text-[0.95rem] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-maroon focus-visible:ring-offset-2 focus-visible:ring-offset-ivory ${
+                  collapsed ? 'justify-center px-0' : 'px-4'
+                } ${on ? 'text-ivory' : 'text-ink hover:bg-maroon/[0.08]'}`
                 const inner = (
                   <>
-                    {on && <motion.span layoutId="rail-pill" transition={spring} className="absolute inset-0 rounded-full bg-ivory/90 shadow-sm" />}
-                    <Icon id={id} tapKey={taps[id]} />
+                    {/* The active pill slides from link to link */}
+                    {on && (
+                      <motion.span
+                        layoutId="rail-pill"
+                        transition={spring}
+                        className="absolute inset-0 rounded-full bg-maroon shadow-[inset_0_0_0_1px_rgb(201_162_75/0.95),0_6px_16px_rgb(122_31_43/0.3)]"
+                      />
+                    )}
+                    <span className={`relative flex ${on ? 'text-gold-light' : 'text-maroon'}`}>
+                      <Icon id={id} tapKey={taps[id]} />
+                    </span>
                     {!collapsed && <span className="relative truncate">{label}</span>}
                   </>
                 )
@@ -183,7 +199,7 @@ export function SideBar({ base, isDemo, quickOpen, onQuick, onTour, onStartPlan,
                         to={href(base, id)}
                         onClick={() => tap(id)}
                         data-tour={`tab-${id}`}
-                        aria-current={on ? 'page' : undefined}
+                        aria-current={active === id ? 'page' : undefined}
                         aria-label={collapsed ? label : undefined}
                         title={collapsed ? label : undefined}
                         className={cls}
@@ -208,9 +224,10 @@ export function SideBar({ base, isDemo, quickOpen, onQuick, onTour, onStartPlan,
         onClick={() => setCollapsed((c) => !c)}
         aria-label={collapsed ? 'Expand side bar' : 'Collapse side bar'}
         aria-expanded={!collapsed}
-        className={`tap m-3 flex min-h-11 shrink-0 items-center gap-2 rounded-full text-sm font-semibold text-ivory/75 hover:bg-ivory/10 hover:text-ivory ${collapsed ? 'justify-center' : 'px-3'}`}
+        style={riseDelay(500)}
+        className={`rise tap m-3 flex h-12 shrink-0 items-center gap-2 rounded-full text-sm font-semibold text-ink/75 outline-none transition-colors hover:bg-maroon/[0.08] hover:text-ink focus-visible:ring-2 focus-visible:ring-maroon ${collapsed ? 'justify-center' : 'px-4'}`}
       >
-        <motion.svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden animate={{ rotate: collapsed ? 180 : 0 }} transition={spring}>
+        <motion.svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden className="text-maroon" animate={{ rotate: collapsed ? 180 : 0 }} transition={spring}>
           <path d="M15 5l-7 7 7 7" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
         </motion.svg>
         {!collapsed && 'Collapse'}
@@ -219,7 +236,9 @@ export function SideBar({ base, isDemo, quickOpen, onQuick, onTour, onStartPlan,
   )
 }
 
-/** Couple name and a live countdown to the next function, at the top of the side bar. */
+const pad = (n: number) => String(n).padStart(2, '0')
+
+/** Couple names and a live countdown to the next function, at the top of the side bar. */
 function NextUp({ couple, events, compact }: { couple: string; events: WeddingEvent[]; compact: boolean }) {
   const now = useNow()
   const next = [...events]
@@ -231,25 +250,38 @@ function NextUp({ couple, events, compact }: { couple: string; events: WeddingEv
 
   if (compact) {
     return next ? (
-      <p className="mt-2 text-center leading-tight" title={`${next.name} in ${days} days`}>
-        <span className="display tabular block text-xl font-semibold text-gold-light">{days}</span>
-        <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-ivory/70">days</span>
+      <p className="rise mt-2 flex w-14 flex-col items-center rounded-2xl bg-maroon py-1.5 leading-tight shadow-[inset_0_0_0_1px_rgb(201_162_75/0.6)]" style={riseDelay(40)} title={`${next.name} in ${days} days`}>
+        <span className="display tabular text-lg font-semibold text-gold-light" aria-hidden>{days}</span>
+        <span className="text-[0.62rem] font-bold uppercase tracking-wide text-ivory/85" aria-hidden>days</span>
+        <span className="sr-only">{`${next.name} in ${days} days`}</span>
       </p>
     ) : null
   }
   return (
-    <div className="mt-3 rounded-3xl bg-ivory/10 px-4 py-3 ring-1 ring-ivory/15">
-      <p className="display truncate text-lg font-semibold leading-tight text-ivory">{couple}</p>
+    <div className="rise mt-3" style={riseDelay(40)}>
+      <p className="display truncate text-[1.45rem] font-semibold leading-tight text-maroon">{couple}</p>
       {next && left ? (
         <>
-          <p className="mt-1 truncate text-xs font-semibold uppercase tracking-wide text-gold-light">Next: {next.name}</p>
-          <p className="tabular mt-0.5 text-[0.95rem] font-semibold text-ivory" aria-label={`${days} days, ${left.hours} hours, ${left.minutes} minutes to go`}>
-            {days}<span className="text-ivory/60">d</span> {left.hours}<span className="text-ivory/60">h</span> {left.minutes}<span className="text-ivory/60">m</span>{' '}
-            <span className="text-ivory/60">{String(left.seconds).padStart(2, '0')}s</span>
+          <p className="mt-2 truncate text-[0.7rem] font-bold uppercase tracking-[0.12em] text-gold-deep">Next · {next.name}</p>
+          <p
+            className="tabular mt-1.5 inline-flex items-baseline gap-1.5 rounded-full bg-maroon px-3.5 py-1.5 text-[0.95rem] font-semibold text-gold-light shadow-[inset_0_0_0_1px_rgb(201_162_75/0.6),0_4px_12px_rgb(122_31_43/0.22)]"
+            aria-label={`${days} days, ${left.hours} hours, ${left.minutes} minutes to go`}
+          >
+            {[
+              [days, 'd'],
+              [pad(left.hours), 'h'],
+              [pad(left.minutes), 'm'],
+              [pad(left.seconds), 's'],
+            ].map(([n, u]) => (
+              <span key={u}>
+                {n}
+                <span className="ml-px text-xs text-ivory/80">{u}</span>
+              </span>
+            ))}
           </p>
         </>
       ) : (
-        <p className="mt-1 text-sm text-ivory/75">All functions are done. Mubarak!</p>
+        <p className="mt-1.5 text-sm text-ink/75">All functions are done. Mubarak!</p>
       )}
     </div>
   )
@@ -258,6 +290,19 @@ function NextUp({ couple, events, compact }: { couple: string; events: WeddingEv
 /* ---------- Phones: bending bottom bar with a centre + and More ---------- */
 
 const BAR: (NavId | 'plus')[] = ['home', 'guests', 'plus', 'budget', 'more']
+
+/** Gentle press squish for the gold + button (phone bar and desktop corner). */
+export const FAB_SQUISH = { scaleX: 1.07, scaleY: 0.9 }
+export const FAB_SPRING = { type: 'spring', bounce: 0.4, duration: 0.35 } as const
+
+/** Maroon + that turns into × while the quick expense panel is open. */
+export function PlusIcon({ open, size }: { open: boolean; size: number }) {
+  return (
+    <motion.svg width={size} height={size} viewBox="0 0 26 26" aria-hidden animate={{ rotate: open ? 135 : 0 }} transition={{ type: 'spring', bounce: 0.3, duration: 0.45 }}>
+      <path d="M13 4v18M4 13h18" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    </motion.svg>
+  )
+}
 
 export function BottomBar({ base, isDemo, quickOpen, onQuick, onTour, onStartPlan }: NavProps) {
   const active = useActive(base)
@@ -290,24 +335,26 @@ export function BottomBar({ base, isDemo, quickOpen, onQuick, onTour, onStartPla
     <>
       <nav
         aria-label="Sections"
-        className={`fixed inset-x-0 bottom-0 flex justify-center px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:hidden ${quickOpen ? 'z-[56]' : 'z-30'}`}
+        style={riseDelay(320)}
+        className={`rise fixed inset-x-0 bottom-0 flex justify-center px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:hidden ${quickOpen ? 'z-[56]' : 'z-30'}`}
       >
         <motion.ul ref={barRef} animate={jelly} onPointerDown={squish} className="glass-dark flex w-full max-w-md items-center rounded-full p-1.5">
           {BAR.map((id) =>
             id === 'plus' ? (
               <li key="plus" className="flex flex-1 justify-center">
+                {/* Raised above the middle of the bar; gold so it stands out on any background */}
                 <motion.button
                   type="button"
                   onClick={onQuick}
-                  aria-label={quickOpen ? 'Close quick expense' : 'Quick expense'}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  aria-label="Log an expense"
                   aria-expanded={quickOpen}
                   aria-haspopup="dialog"
-                  whileTap={reduce ? undefined : { scale: 0.88 }}
-                  className="-my-3 flex size-[3.75rem] items-center justify-center rounded-full bg-maroon text-ivory shadow-[0_8px_22px_rgb(122_31_43/0.55),inset_0_0_0_1px_rgb(255_255_255/0.2)] ring-4 ring-dusk/40"
+                  whileTap={reduce ? undefined : FAB_SQUISH}
+                  transition={FAB_SPRING}
+                  className="fab-gold relative -top-6 -my-3 flex size-[3.75rem] shrink-0 items-center justify-center rounded-full"
                 >
-                  <motion.svg width="26" height="26" viewBox="0 0 26 26" aria-hidden animate={{ rotate: quickOpen ? 135 : 0 }} transition={{ type: 'spring', bounce: 0.3, duration: 0.45 }}>
-                    <path d="M13 4v18M4 13h18" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
-                  </motion.svg>
+                  <PlusIcon open={quickOpen} size={26} />
                 </motion.button>
               </li>
             ) : (

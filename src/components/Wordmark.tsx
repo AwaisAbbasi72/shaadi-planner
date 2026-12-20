@@ -1,16 +1,28 @@
 import { Link } from 'react-router'
+import { BrandGlide, Rings } from './Opening'
+import { useOpeningPhase } from '../lib/opening'
 
-/** Shaadi Planner logo: two gold rings + serif name. Links to the welcome page. */
-export default function Wordmark({ compact }: { compact?: boolean }) {
+/**
+ * Shaadi Planner logo: two gold rings + serif name. Links to the welcome page.
+ * `tone="light"` sits on the dark header; `tone="dark"` on the ivory side bar.
+ * `glide`: this is the visible header logo, so the opening's big logo glides into it.
+ */
+export default function Wordmark({ compact, tone = 'light', glide = false }: { compact?: boolean; tone?: 'light' | 'dark'; glide?: boolean }) {
+  const handover = useOpeningPhase() === 'reveal' && glide
+  const light = tone === 'light'
   return (
-    <Link to="/welcome" className="tap inline-flex min-h-11 items-center gap-2 text-ivory" aria-label="Shaadi Planner, welcome page">
-      <svg width="30" height="22" viewBox="0 0 30 22" fill="none" aria-hidden>
-        <circle cx="11" cy="12" r="8" stroke="#C9A24B" strokeWidth="2.4" />
-        <circle cx="19" cy="12" r="8" stroke="#E8C979" strokeWidth="2.4" />
-        <path d="M19 1.5l1.4 1.8L19 5l-1.4-1.7z" fill="#E8C979" />
-      </svg>
+    <Link to="/welcome" className={`tap inline-flex min-h-11 items-center gap-2 ${light ? 'text-ivory' : 'text-maroon'}`} aria-label="Shaadi Planner, welcome page">
+      <BrandGlide id="brand-rings" on={handover} className="flex">
+        <Rings size={30} light={light} />
+      </BrandGlide>
       {!compact && (
-        <span className="display text-[1.35rem] font-semibold leading-none [text-shadow:0_1px_8px_rgb(46_58_70/0.6)]">Shaadi Planner</span>
+        <BrandGlide
+          id="brand-title"
+          on={handover}
+          className={`display text-[1.35rem] font-semibold leading-none ${light ? '[text-shadow:0_1px_8px_rgb(46_58_70/0.6)]' : ''}`}
+        >
+          Shaadi Planner
+        </BrandGlide>
       )}
     </Link>
   )

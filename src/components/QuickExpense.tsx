@@ -3,9 +3,11 @@ import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion, type TargetAndTransition } from 'motion/react'
 import ActionIcon, { type ActionKind } from './ActionIcon'
 import ShaadiCompanion from './ShaadiCompanion'
+import { FAB_SPRING, FAB_SQUISH, PlusIcon } from './Nav'
 import { useGuide } from './Guide'
 import { pkr } from '../lib/format'
 import { spring } from '../lib/motion'
+import { riseDelay } from '../lib/opening'
 import { addQuick, buildReceiptPng, chipCategory, chipLabel, CHIPS, quickLabel, receiptText, type ChipId, type Receipt } from '../lib/quick'
 import { useBudgetActions } from '../lib/useBudgetActions'
 import { useWeddingData } from '../pages/WeddingShell'
@@ -19,6 +21,7 @@ const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'back']
  */
 export default function QuickExpense({ open, onOpenChange, fab }: { open: boolean; onOpenChange: (open: boolean) => void; fab: boolean }) {
   const [session, setSession] = useState(0) // fresh form each time it opens
+  const reduce = useReducedMotion()
   const close = useCallback(() => onOpenChange(false), [onOpenChange])
   useEffect(() => {
     if (open) setSession((n) => n + 1)
@@ -57,19 +60,16 @@ export default function QuickExpense({ open, onOpenChange, fab }: { open: boolea
       {fab && (
         <motion.button
           type="button"
-          aria-label={open ? 'Close quick expense' : 'Quick expense'}
+          aria-label="Log an expense"
           aria-expanded={open}
           aria-haspopup="dialog"
           onClick={() => onOpenChange(!open)}
-          whileTap={{ scale: 0.9 }}
-          transition={spring}
-          className={`quick-fab fixed hidden size-14 items-center justify-center rounded-full bg-maroon text-ivory shadow-[0_10px_28px_rgb(122_31_43/0.45),inset_0_0_0_1px_rgb(255_255_255/0.18)] lg:flex ${
-            open ? 'z-[56]' : 'z-[45]'
-          }`}
+          whileTap={reduce ? undefined : FAB_SQUISH}
+          transition={FAB_SPRING}
+          style={riseDelay(360)}
+          className={`fab-gold quick-fab rise fixed hidden size-16 items-center justify-center rounded-full lg:flex ${open ? 'z-[56]' : 'z-[45]'}`}
         >
-          <motion.svg width="26" height="26" viewBox="0 0 26 26" aria-hidden animate={{ rotate: open ? 135 : 0 }} transition={{ type: 'spring', bounce: 0.25, duration: 0.45 }}>
-            <path d="M13 4v18M4 13h18" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
-          </motion.svg>
+          <PlusIcon open={open} size={28} />
         </motion.button>
       )}
     </>,

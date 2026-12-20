@@ -4,6 +4,7 @@
   --color-maroon: #7A1F2B;
   --color-gold: #C9A24B;
   --color-gold-light: #EBCB82; /* small text on maroon (AA contrast) */
+  --color-gold-deep: #6E5016; /* small gold-brown text on ivory glass (AA contrast) */
   --color-ivory: #FBF6EE;
   --color-ink: #2A1A1F;
   --color-sage: #7B9B83;
@@ -69,6 +70,16 @@ body {
   backdrop-filter: blur(20px) saturate(160%);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22), 0 10px 30px rgb(20 20 30 / 0.3);
 }
+/* Warm ivory frosted glass for the desktop side bar */
+.glass-ivory {
+  background: rgb(251 246 238 / 0.85);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.75),
+    0 1px 2px rgb(46 58 70 / 0.08),
+    0 18px 44px rgb(30 22 34 / 0.24);
+}
 /* Maroon glass for the countdown hero */
 .glass-maroon {
   background: rgb(122 31 43 / 0.82);
@@ -88,12 +99,12 @@ body {
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass, .surface { background: rgb(251 246 238 / 0.96); }
+  .glass, .surface, .glass-ivory { background: rgb(251 246 238 / 0.97); }
   .glass-dark { background: rgb(46 58 70 / 0.95); }
   .glass-maroon { background: var(--color-maroon); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .glass, .surface { background: var(--color-ivory); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass, .surface, .glass-ivory { background: var(--color-ivory); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .glass-dark { background: var(--color-dusk); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .glass-maroon { background: var(--color-maroon); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
@@ -293,20 +304,34 @@ body {
 }
 
 /* ---------- Quick expense "+" ---------- */
-/* Phones/tablets: the + sits in the middle of the tab bar; the panel opens just above the bar.
-   Desktop: a floating + bottom-right, panel above it. */
+/* A raised gold button that stands out on any background: gold gradient, maroon +, 3px ivory ring, gold glow.
+   Phones/tablets: raised above the middle of the tab bar; the panel opens above it.
+   Desktop: floating bottom-right, panel above it. */
+.fab-gold {
+  background: linear-gradient(160deg, #E8C979 0%, #C9A24B 100%);
+  color: var(--color-maroon);
+  border: 3px solid var(--color-ivory);
+  box-shadow:
+    0 0 0 1px rgb(122 31 43 / 0.18),
+    0 6px 14px rgb(42 26 31 / 0.3),
+    0 0 26px 4px rgb(232 201 121 / 0.5),
+    inset 0 1.5px 0 rgb(255 255 255 / 0.55),
+    inset 0 -2px 5px rgb(140 100 30 / 0.28);
+}
+.fab-gold:focus-visible { outline: 3px solid var(--color-maroon); outline-offset: 3px; }
 .quick-fab { right: 2rem; bottom: 2rem; }
 .quick-panel {
   left: 0.75rem;
   right: 0.75rem;
-  bottom: calc(max(env(safe-area-inset-bottom), 0.75rem) + 4.25rem + 0.75rem);
-  max-height: calc(100dvh - max(env(safe-area-inset-bottom), 0.75rem) - 4.25rem - 0.75rem - max(env(safe-area-inset-top), 0.75rem));
+  /* tab bar (4.25rem) + room for the raised + (1.25rem above the bar) + a gap */
+  bottom: calc(max(env(safe-area-inset-bottom), 0.75rem) + 4.25rem + 1.875rem);
+  max-height: calc(100dvh - max(env(safe-area-inset-bottom), 0.75rem) - 4.25rem - 1.875rem - max(env(safe-area-inset-top), 0.75rem));
 }
 @media (min-width: 768px) {
   .quick-panel { left: auto; width: 24rem; right: max(0.75rem, calc(50vw - 14rem)); }
 }
 @media (min-width: 1024px) {
-  .quick-panel { right: 2rem; bottom: calc(2rem + 3.5rem + 0.875rem); max-height: calc(100dvh - 2rem - 3.5rem - 0.875rem - 1.5rem); }
+  .quick-panel { right: 2rem; bottom: calc(2rem + 4rem + 0.875rem); max-height: calc(100dvh - 2rem - 4rem - 0.875rem - 1.5rem); }
 }
 
 /* Room for the side bar (1024px+): 16rem bar + 1rem gaps, or 5rem when collapsed */
@@ -351,3 +376,29 @@ body {
 
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* ---------- Opening animation (src/lib/opening.ts, src/components/Opening.tsx) ---------- */
+/* The page can't scroll under the opening layer; taps pass through once it starts to leave */
+:root[data-opening="cover"] body { overflow: hidden; }
+:root[data-opening="reveal"] .opening-layer { pointer-events: none; }
+
+/* As the layer leaves, the page rises in: header items, then the cards (children of the page's <main>),
+   then the nav. Delays come from --rise-delay (riseDelay() in opening.ts). Quick reloads run faster. */
+@keyframes rise-in {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+  to   { opacity: 1; transform: none; }
+}
+:root { --rise-dur: 560ms; --rise-k: 1; }
+:root[data-opening-kind="quick"] { --rise-dur: 380ms; --rise-k: 0.55; }
+:root[data-opening="reveal"] :is(.rise, .rise-page > main > *) {
+  animation: rise-in var(--rise-dur) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--rise-delay, 0ms) * var(--rise-k));
+}
+.rise-page > main > :nth-child(1) { --rise-delay: 90ms; }
+.rise-page > main > :nth-child(2) { --rise-delay: 150ms; }
+.rise-page > main > :nth-child(3) { --rise-delay: 210ms; }
+.rise-page > main > :nth-child(4) { --rise-delay: 260ms; }
+.rise-page > main > :nth-child(n + 5) { --rise-delay: 300ms; }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-opening="reveal"] :is(.rise, .rise-page > main > *) { animation: none; }
+}

@@ -34,6 +34,14 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,500..700,0..100,0..1&amp;display=swap" media="print" onload="this.media='all'" />
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,500..700,0..100,0..1&amp;display=swap" /></noscript>
     <title>Shaadi Planner</title>
+    <!-- Until the app starts, paint the opening animation's dusk maroon layer, so it doesn't flash in.
+         Not on guests' invitation cards (/i/...), which have their own opening. -->
+    <style>
+      html.splash #root:empty { position: fixed; inset: 0; background: radial-gradient(130% 95% at 50% 42%, #8A2633 0%, #681B29 40%, #43202D 72%, #2E2A38 100%); }
+    </style>
+    <script>
+      if (!location.pathname.startsWith('/i/')) document.documentElement.classList.add('splash')
+    </script>
   </head>
   <body>
     <div id="root"></div>

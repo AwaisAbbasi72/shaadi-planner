@@ -1,12 +1,13 @@
-import { useCallback, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
-import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react'
+import { motion, useReducedMotion, type Variants } from 'motion/react'
 import Backdrop from '../components/Backdrop'
 import Guide from '../components/Guide'
-import Intro, { BrandPill, shouldPlayIntro } from '../components/Intro'
+import { BrandPill } from '../components/Opening'
 import SetupSheet from '../components/SetupSheet'
 import Sheet from '../components/Sheet'
 import { DEMO_TOKEN } from '../lib/demo'
+import { useOpeningPhase } from '../lib/opening'
 import { spring } from '../lib/motion'
 import { listSaved, type SavedWedding } from '../lib/saved'
 
@@ -45,10 +46,8 @@ export default function Landing({ startOpen = false }: { startOpen?: boolean }) 
   const [setup, setSetup] = useState(startOpen)
   const [haveOne, setHaveOne] = useState(false)
   const reduce = useReducedMotion()
-  // Opening animation: first visit per session only, never with reduced motion or straight into sign-up
-  const [intro, setIntro] = useState(() => !startOpen && shouldPlayIntro())
-  const endIntro = useCallback(() => setIntro(false), [])
-  const ready = !intro
+  // The opening animation (mounted at the root) covers the page first; the card rises in as it leaves
+  const ready = useOpeningPhase() !== 'cover'
 
   const closeSetup = () => {
     setSetup(false)
@@ -58,7 +57,6 @@ export default function Landing({ startOpen = false }: { startOpen?: boolean }) 
   return (
     <div className="min-h-dvh">
       <Backdrop />
-      <AnimatePresence>{intro && <Intro key="intro" onDone={endIntro} />}</AnimatePresence>
 
       <header inert={!ready} className="mx-auto flex min-h-[calc(2.75rem+max(env(safe-area-inset-top),1rem))] max-w-[1200px] items-center justify-between px-5 pt-[max(env(safe-area-inset-top),1rem)] md:px-8">
         {ready && <BrandPill />}
