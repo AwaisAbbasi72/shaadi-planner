@@ -26,6 +26,8 @@ function markTourDone() {
 
 interface StepDef {
   target: string // value of data-tour
+  /** Used when the target isn't on screen (phones: Salami and Seating Plan live under More). */
+  fallback?: { target: string; text: string }
   pose: Pose
   text: (name: string) => string
   demoOnly?: boolean
@@ -35,8 +37,18 @@ const STEPS: StepDef[] = [
   { target: 'greeting', pose: 'wave', text: (n) => `Salam! I’m ${n}. This counts down to every function.` },
   { target: 'budget', pose: 'thinking', text: () => 'Your budget, gold by tola and family loans live here.' },
   { target: 'tab-guests', pose: 'excited', text: () => 'Send WhatsApp invites and see who opened them and who’s coming.' },
-  { target: 'tab-salami', pose: 'surprised', text: () => 'At the gate? Log every salami in seconds.' },
-  { target: 'tab-layout', pose: 'curious', text: () => 'Plan the roof or courtyard with chairs, stage and fairy lights.' },
+  {
+    target: 'tab-salami',
+    pose: 'surprised',
+    text: () => 'At the gate? Log every salami in seconds.',
+    fallback: { target: 'tab-more', text: 'At the gate? Salami is under More: log every gift in seconds.' },
+  },
+  {
+    target: 'tab-layout',
+    pose: 'curious',
+    text: () => 'Plan the roof or courtyard with chairs, stage and fairy lights.',
+    fallback: { target: 'tab-more', text: 'The Seating Plan is under More too: chairs, stage and fairy lights.' },
+  },
   { target: 'start', pose: 'thumbs_up', text: () => 'Ready? Start your own plan here.', demoOnly: true },
 ]
 
@@ -79,7 +91,16 @@ export default function Tour({ open, isDemo, onClose, onStartPlan }: Props) {
     setI(0)
     setEnding(false)
     setRect(null)
-    const pick = () => STEPS.filter((s) => (!s.demoOnly || isDemo) && findTarget(s.target))
+    // Use each step's own target, or its fallback when that isn't on this screen size
+    const pick = () =>
+      STEPS.filter((s) => !s.demoOnly || isDemo).flatMap((s): StepDef[] => {
+        if (findTarget(s.target)) return [s]
+        if (s.fallback && findTarget(s.fallback.target)) {
+          const fb = s.fallback
+          return [{ ...s, target: fb.target, text: () => fb.text }]
+        }
+        return []
+      })
     const found = pick()
     setSteps(found)
     if (found.length) return

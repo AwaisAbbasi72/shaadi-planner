@@ -85,7 +85,7 @@ export default function Guests() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="eyebrow text-gold [text-shadow:0_1px_6px_rgb(46_58_70/0.7)]">{wedding.couple_names}</p>
-          <h1 className="display text-[clamp(2.25rem,7vw,3.5rem)] font-semibold text-ivory [text-shadow:0_2px_16px_rgb(46_58_70/0.6)]">Guests & invites</h1>
+          <h1 className="display text-[clamp(2.25rem,7vw,3.5rem)] font-semibold text-ivory [text-shadow:0_2px_16px_rgb(46_58_70/0.6)]">Guests & Invites</h1>
         </div>
         <button type="button" onClick={() => setAdding(true)} className="tap btn-primary min-h-12">
           <span aria-hidden className="text-xl leading-none">+</span> Add guests

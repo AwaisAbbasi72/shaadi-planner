@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
 import { differenceInCalendarDays, format } from 'date-fns'
@@ -6,7 +6,10 @@ import BudgetRing from '../components/BudgetRing'
 import { BigCountdown, CompactCountdown } from '../components/Countdown'
 import ShaadiCompanion, { type CompanionState } from '../components/ShaadiCompanion'
 import { isLateNight } from '../components/Guide'
-import { TABS } from '../components/TabBar'
+import { ICONS as NAV_ICONS, type NavId } from '../components/Nav'
+import { ChipIcon } from '../components/QuickExpense'
+import { readQuick, subscribeQuick } from '../lib/quick'
+import type { WeddingEvent } from '../lib/types'
 import { countdown } from '../lib/countdown'
 import { eventDate, num, pkr, VENUE_LABELS } from '../lib/format'
 import { spring } from '../lib/motion'
@@ -53,7 +56,7 @@ export default function Dashboard() {
   const [params] = useSearchParams()
   const justCreated = params.get('new') === '1'
   const now = useNow()
-  const { wedding, events, budget_items, invite_stats, loans, salami_total } = data
+  const { wedding, events, budget_items, invite_stats, loans } = data
 
   const sorted = [...events].sort(
     (a, b) => (a.starts_at ? Date.parse(a.starts_at) : Infinity) - (b.starts_at ? Date.parse(b.starts_at) : Infinity),
@@ -62,7 +65,6 @@ export default function Dashboard() {
     const k = countdown(e.starts_at, now).kind
     return k === 'upcoming' || k === 'now'
   })
-  const rest = sorted.filter((e) => e !== next)
 
   const planned = budget_items.reduce((s, b) => s + Number(b.planned || 0), 0)
   const spent = budget_items.reduce((s, b) => s + Number(b.spent || 0), 0)
@@ -76,8 +78,6 @@ export default function Dashboard() {
 
   const ms = next?.starts_at ? Math.max(Date.parse(next.starts_at) - now.getTime(), 0) : 0
   const totalDays = Math.floor(ms / 86_400_000)
-  const hrs = Math.floor((ms % 86_400_000) / 3_600_000)
-  const mins = Math.floor((ms % 3_600_000) / 60_000)
 
   const visit = useVisit(token, invite_stats.coming)
   const [editNames, setEditNames] = useState(false)
@@ -96,83 +96,46 @@ export default function Dashboard() {
     <main className="space-y-5 pt-2 lg:space-y-6">
       {!isDemo && <SaveBanner token={token} names={wedding.couple_names} />}
 
-      {/* Greeting */}
-      <motion.section {...enter(0)} data-tour="greeting" className="glass relative mt-12 rounded-[2rem] px-5 pb-5 pt-16 md:mt-14 md:px-8 md:pb-7 md:pt-8">
-        <ShaadiCompanion
-          state={pose}
-          say={say}
-          size={92}
-          bubble="left"
-          eager
-          className="absolute -top-11 right-3 md:hidden"
-        />
-        <ShaadiCompanion
-          state={pose}
-          say={say}
-          size={148}
-          bubble="left"
-          eager
-          className="absolute -top-14 right-6 hidden md:flex"
-        />
-        <p className="text-sm font-semibold text-ink/75">
-          {wedding.side === 'bride' ? "Bride's side" : "Groom's side"}
-          {wedding.city ? ` · ${wedding.city}` : ''}
-        </p>
-        <h1 className="display mt-1 text-[clamp(2.1rem,6.5vw,4rem)] font-semibold text-maroon md:max-w-[calc(100%-10rem)]">
-          {wedding.couple_names === OUR_SHAADI ? 'Salam! Let’s plan Our Shaadi.' : `Salam, ${wedding.couple_names}!`}
-        </h1>
-        <button
-          type="button"
-          onClick={() => setEditNames(true)}
-          className={`tap mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full text-sm font-semibold text-maroon ${
-            wedding.couple_names === OUR_SHAADI ? 'bg-maroon/10 px-4' : 'px-1 underline underline-offset-4'
-          }`}
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden>
-            <path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-          </svg>
-          {wedding.couple_names === OUR_SHAADI ? 'Add the couple’s names' : 'Edit names'}
-        </button>
-        {next?.starts_at ? (
-          <>
-            <p className="mt-2 text-[1.05rem] text-ink/80">
-              {totalDays} days until the {next.name} · {format(new Date(next.starts_at), 'EEE d MMM yyyy')}
-            </p>
-            <p className="tabular mt-3 inline-flex flex-wrap items-center gap-x-2 rounded-full bg-gold/30 px-4 py-2 font-semibold text-ink ring-1 ring-gold/50">
-              <span>{totalDays} Days</span>
-              <span aria-hidden>·</span>
-              <span>{hrs} Hrs</span>
-              <span aria-hidden>·</span>
-              <span>{mins} Mins</span>
-            </p>
-          </>
-        ) : (
-          <p className="mt-2 text-ink/80">All the functions are done. Shaadi mubarak!</p>
-        )}
-      </motion.section>
+      {/* Row 1: greeting with the guide, and the next function's countdown (the biggest row) */}
+      <div className="mt-12 grid grid-cols-1 gap-5 md:mt-14 lg:gap-6 xl:grid-cols-12">
+        <motion.section {...enter(0)} className="glass relative flex flex-col justify-center rounded-[2rem] px-5 pb-6 pt-16 md:px-8 md:pb-8 md:pt-10 xl:col-span-7">
+          <ShaadiCompanion state={pose} say={say} size={92} bubble="left" eager className="absolute -top-11 right-3 md:hidden" />
+          <ShaadiCompanion state={pose} say={say} size={140} bubble="left" eager className="absolute -top-14 right-6 hidden md:flex" />
+          <p className="eyebrow text-maroon/80">Home</p>
+          <p className="mt-1 text-sm font-semibold text-ink/75">
+            {wedding.side === 'bride' ? "Bride's side" : "Groom's side"}
+            {wedding.city ? ` · ${wedding.city}` : ''}
+          </p>
+          <h1 className="display mt-1 text-[clamp(2.1rem,6vw,3.6rem)] font-semibold text-maroon md:max-w-[calc(100%-9rem)] xl:max-w-none">
+            {wedding.couple_names === OUR_SHAADI ? 'Salam! Let’s plan Our Shaadi.' : `Salam, ${wedding.couple_names}!`}
+          </h1>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+            {next?.starts_at ? (
+              <p className="text-[1.05rem] text-ink/80">
+                <span className="tabular font-semibold text-ink">{totalDays} days</span> until the {next.name} · {format(new Date(next.starts_at), 'EEE d MMM yyyy')}
+              </p>
+            ) : (
+              <p className="text-ink/80">All the functions are done. Shaadi mubarak!</p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setEditNames(true)}
+            className={`tap mt-3 inline-flex min-h-11 items-center gap-1.5 self-start rounded-full text-sm font-semibold text-maroon ${
+              wedding.couple_names === OUR_SHAADI ? 'bg-maroon/10 px-4' : 'px-1 underline underline-offset-4'
+            }`}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden>
+              <path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+            </svg>
+            {wedding.couple_names === OUR_SHAADI ? 'Add the couple’s names' : 'Edit names'}
+          </button>
+        </motion.section>
 
-      {/* Quick actions */}
-      <motion.nav {...enter(1)} aria-label="Quick actions" className="no-scrollbar -mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-        <ul className="flex gap-2">
-          {TABS.slice(1).map((t) => (
-            <li key={t.label} className="shrink-0">
-              <Link to={t.to} className="tap glass inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-semibold text-ink">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden className="text-maroon">
-                  <path d={t.icon} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                {t.label === 'Guests' ? 'Guests & invites' : t.label === 'Layout' ? 'Seating layout' : t.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </motion.nav>
-
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-12 lg:gap-6">
-        {/* Next event hero */}
         {next ? (
-          <motion.section {...enter(2)} className="glass-maroon rounded-[2rem] p-5 text-ivory md:col-span-2 md:p-7 lg:col-span-7">
+          <motion.section {...enter(1)} data-tour="greeting" className="glass-maroon flex flex-col justify-center rounded-[2rem] p-5 text-ivory md:p-7 xl:col-span-5">
             <p className="eyebrow text-gold-light">Next up</p>
-            <h2 className="display mt-1 text-[clamp(2.25rem,6vw,3.5rem)] font-semibold">{next.name}</h2>
+            <h2 className="display mt-1 text-[clamp(2.25rem,5vw,3.25rem)] font-semibold">{next.name}</h2>
             {next.starts_at && <p className="mt-1 text-ivory/90">{eventDate(next.starts_at)}</p>}
             <p className="text-sm text-ivory/80">
               {VENUE_LABELS[next.venue_type]}
@@ -190,7 +153,7 @@ export default function Dashboard() {
             </div>
           </motion.section>
         ) : (
-          <motion.section {...enter(2)} className="surface flex items-center gap-4 rounded-[2rem] p-6 md:col-span-2 lg:col-span-7">
+          <motion.section {...enter(1)} data-tour="greeting" className="surface flex items-center gap-4 rounded-[2rem] p-6 xl:col-span-5">
             <ShaadiCompanion state="celebrating" size={80} />
             <div>
               <h2 className="display text-2xl font-semibold text-maroon">All functions are done</h2>
@@ -198,143 +161,309 @@ export default function Dashboard() {
             </div>
           </motion.section>
         )}
+      </div>
 
-        {/* All events */}
-        <Card i={3} label="All functions" className="lg:col-span-5">
-          {rest.length === 0 ? (
-            <p className="mt-2 text-ink/70">Just the one function so far.</p>
-          ) : (
-            <ul className="mt-1 divide-y divide-ink/5">
-              {rest.map((e) => (
-                <li key={e.id} className="flex items-center justify-between gap-3 py-3.5">
-                  <div className="min-w-0">
-                    <p className="display truncate text-xl font-semibold text-ink">{e.name}</p>
-                    <p className="truncate text-sm text-ink/70">{e.starts_at ? eventDate(e.starts_at) : 'No date'}</p>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <CompactCountdown state={countdown(e.starts_at, now)} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
+      {/* Row 2: people next to money */}
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:gap-6">
+        <Panel i={2} title="Guests" icon="guests" to="guests" linkLabel="Guests & Invites">
+          <div className="grid grid-cols-2 gap-2 text-center min-[420px]:grid-cols-4">
+            <Stat value={invite_stats.invited} label="Invited" />
+            <Stat value={invite_stats.opened} label="Opened" />
+            <Stat value={invite_stats.unopened} label="Unopened" />
+            <Stat value={invite_stats.coming} label="Coming" accent />
+          </div>
+          <RsvpBar yes={invite_stats.yes} maybe={invite_stats.maybe} no={invite_stats.no} invited={invite_stats.invited} />
+          {visit.spike >= HEADCOUNT_SPIKE ? (
+            <ShaadiCompanion state="surprised" size={48} bubble="right" say={`${visit.spike} more coming since you last looked!`} className="mt-4" />
+          ) : milestone(invite_stats.coming) ? (
+            <ShaadiCompanion state="excited" size={48} bubble="right" say={`${milestone(invite_stats.coming)}+ guests are coming!`} className="mt-4" />
+          ) : null}
+          <SeatingLine />
+        </Panel>
 
-        {/* Budget */}
-        <Card i={4} label="Budget" to="budget" tour="budget" className="lg:col-span-6">
-          <div className="mt-2 flex items-center gap-4">
+        <Panel i={3} title="Money" icon="budget" to="budget" linkLabel="Budget & Gold" tour="budget">
+          <div className="flex flex-col items-start gap-4 @[21rem]:flex-row @[21rem]:items-center">
             <BudgetRing budget={Number(wedding.total_budget)} planned={planned} spent={spent} />
-            <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="w-full min-w-0 flex-1 space-y-1.5">
               <p className="tabular text-2xl font-bold tracking-tight">{pkr(wedding.total_budget)}</p>
               <Legend color="bg-gold" label="Planned" value={pkr(planned)} />
               <Legend color="bg-maroon" label="Spent" value={pkr(spent)} />
             </div>
           </div>
           {overBudget && (
-            <ShaadiCompanion
-              state="reassuring"
-              size={48}
-              bubble="right"
-              say="Plans are a little over budget. We’ll trim together."
-              className="mt-4"
-            />
+            <ShaadiCompanion state="reassuring" size={44} bubble="right" say="Plans are a little over budget. We’ll trim together." className="mt-3" />
           )}
-        </Card>
-
-        {/* Invites */}
-        <Card i={5} label="Invites" to="guests" className="lg:col-span-6">
-          <div className="mt-3 grid grid-cols-2 gap-2 text-center min-[420px]:grid-cols-4">
-            <Stat value={invite_stats.invited} label="Invited" />
-            <Stat value={invite_stats.opened} label="Opened" />
-            <Stat value={invite_stats.unopened} label="Unopened" />
-            <Stat value={invite_stats.coming} label="Coming" accent />
+          <SavedBar saved={Number(wedding.saved_so_far)} budget={Number(wedding.total_budget)} />
+          <div className="mt-4 border-t border-ink/5 pt-3">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-semibold text-ink/70">Loans due soon</p>
+              <Link to="budget?view=loans" className="tap inline-flex min-h-11 items-center text-sm font-semibold text-maroon">
+                Loans ›
+              </Link>
+            </div>
+            {dueSoon.length === 0 ? (
+              <p className="text-ink/70">No loans due. Shukar!</p>
+            ) : (
+              <ul className="divide-y divide-ink/5">
+                {dueSoon.slice(0, 2).map((l) => {
+                  const days = differenceInCalendarDays(new Date(l.due_on!), now)
+                  return (
+                    <li key={l.id} className="flex items-center justify-between gap-3 py-2">
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold">{l.lender_name}</p>
+                        <p className="tabular text-sm text-ink/70">{pkr(Number(l.amount) - Number(l.repaid))} left</p>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full px-3 py-1 text-sm font-semibold ${
+                          days < 0 ? 'bg-maroon text-ivory' : days <= 14 ? 'bg-gold/30 text-ink' : 'bg-ink/5 text-ink/75'
+                        }`}
+                      >
+                        {days < 0 ? `${-days} days late` : days === 0 ? 'Due today' : `Due in ${days} days`}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+            {urgentLoan && (
+              <ShaadiCompanion state="reassuring" size={44} bubble="right" say={`${urgentLoan.lender_name}’s loan is due soon. A quick call sorts it.`} className="mt-2" />
+            )}
           </div>
-          {visit.spike >= HEADCOUNT_SPIKE ? (
-            <ShaadiCompanion state="surprised" size={48} bubble="right" say={`${visit.spike} more coming since you last looked!`} className="mt-4" />
-          ) : milestone(invite_stats.coming) ? (
-            <ShaadiCompanion state="excited" size={48} bubble="right" say={`${milestone(invite_stats.coming)}+ guests are coming!`} className="mt-4" />
-          ) : null}
-        </Card>
-
-        {/* Loans due soon */}
-        <Card i={7} label="Loans due soon" to="budget?view=loans" className="lg:col-span-6">
-          {dueSoon.length === 0 ? (
-            <p className="mt-2 text-ink/70">No loans due. Shukar!</p>
-          ) : (
-            <ul className="mt-1 divide-y divide-ink/5">
-              {dueSoon.map((l) => {
-                const days = differenceInCalendarDays(new Date(l.due_on!), now)
-                return (
-                  <li key={l.id} className="flex items-center justify-between gap-3 py-3">
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold">{l.lender_name}</p>
-                      <p className="tabular text-sm text-ink/70">{pkr(Number(l.amount) - Number(l.repaid))} left</p>
-                    </div>
-                    <span
-                      className={`shrink-0 rounded-full px-3 py-1 text-sm font-semibold ${
-                        days < 0 ? 'bg-maroon text-ivory' : days <= 14 ? 'bg-gold/30 text-ink' : 'bg-ink/5 text-ink/75'
-                      }`}
-                    >
-                      {days < 0 ? `${-days} days late` : days === 0 ? 'Due today' : `Due in ${days} days`}
-                    </span>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-          {urgentLoan && (
-            <ShaadiCompanion
-              state="reassuring"
-              size={48}
-              bubble="right"
-              say={`${urgentLoan.lender_name}’s loan is due soon. A quick call sorts it.`}
-              className="mt-3"
-            />
-          )}
-        </Card>
-        {/* Salami + savings */}
-        <div className="grid grid-cols-2 gap-5 md:col-span-2 lg:col-span-6 lg:gap-6 lg:self-start">
-          <Card i={6} label="Salami" to="salami">
-            <p className="tabular mt-2 text-xl font-bold tracking-tight text-maroon md:text-2xl">{pkr(salami_total)}</p>
-            <p className="text-sm text-ink/70">{num(data.salami.length)} entries</p>
-          </Card>
-          <Card i={6} label="Saved" to="budget">
-            <p className="tabular mt-2 text-xl font-bold tracking-tight md:text-2xl">{pkr(wedding.saved_so_far)}</p>
-            <p className="text-sm text-ink/70">
-              {Number(wedding.total_budget) > 0
-                ? `${Math.round((Number(wedding.saved_so_far) / Number(wedding.total_budget)) * 100)}% of budget`
-                : '—'}
-            </p>
-          </Card>
-          <LayoutCard />
-        </div>
+        </Panel>
       </div>
+
+      {/* Row 3: the functions timeline, salami and recent quick expenses */}
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:gap-6 xl:grid-cols-3">
+        <Panel i={4} title="Functions" icon="home" className="md:col-span-2 xl:col-span-1">
+          <Timeline events={sorted} nextId={next?.id ?? null} now={now} />
+        </Panel>
+        <Panel i={5} title="Salami" icon="salami" to="salami" linkLabel="Salami">
+          <SalamiSummary />
+        </Panel>
+        <Panel i={6} title="Quick expenses" icon="quick" to="budget" linkLabel="Budget & Gold">
+          <QuickSummary />
+        </Panel>
+      </div>
+
       <EditNamesSheet open={editNames} onClose={() => setEditNames(false)} />
     </main>
   )
 }
 
-function Card({ i, label, to, tour, className = '', children }: { i: number; label: string; to?: string; tour?: string; className?: string; children: ReactNode }) {
-  const body = (
+/* ---------- Dashboard pieces ---------- */
+
+/** A card with the same heading style everywhere: icon, title, and a link to its screen. */
+function Panel({
+  i,
+  title,
+  icon,
+  to,
+  linkLabel,
+  tour,
+  className = '',
+  children,
+}: {
+  i: number
+  title: string
+  icon: NavId
+  to?: string
+  linkLabel?: string
+  tour?: string
+  className?: string
+  children: ReactNode
+}) {
+  return (
+    <motion.section {...enter(i)} data-tour={tour} aria-label={title} className={`surface @container flex h-full flex-col rounded-[2rem] p-5 md:p-6 ${className}`}>
+      <div className="mb-4 flex items-center gap-2.5">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-maroon/10 text-maroon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+            <path d={NAV_ICONS[icon]} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
+        <h2 className="display text-[1.4rem] font-semibold text-ink">{title}</h2>
+        {to && (
+          <Link to={to} aria-label={`Open ${linkLabel ?? title}`} className="tap ml-auto inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-semibold text-maroon hover:bg-maroon/5">
+            Open <span aria-hidden>›</span>
+          </Link>
+        )}
+      </div>
+      <div className="flex flex-1 flex-col">{children}</div>
+    </motion.section>
+  )
+}
+
+/** Yes / maybe / no replies as one bar, plus how many invites were opened. */
+function RsvpBar({ yes, maybe, no, invited }: { yes: number; maybe: number; no: number; invited: number }) {
+  const replied = yes + maybe + no
+  const pct = (n: number) => (replied ? (n / replied) * 100 : 0)
+  return (
+    <div className="mt-4">
+      <div className="flex items-baseline justify-between text-sm">
+        <p className="font-semibold text-ink/70">RSVPs</p>
+        <p className="tabular text-ink/60">
+          {num(replied)} of {num(invited)} replied
+        </p>
+      </div>
+      <div className="mt-1.5 flex h-3 overflow-hidden rounded-full bg-ink/10" aria-hidden>
+        <span className="h-full bg-sage" style={{ width: `${pct(yes)}%` }} />
+        <span className="h-full bg-gold" style={{ width: `${pct(maybe)}%` }} />
+        <span className="h-full bg-maroon/70" style={{ width: `${pct(no)}%` }} />
+      </div>
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <Legend color="bg-sage" label="Yes" value={num(yes)} />
+        <Legend color="bg-gold" label="Maybe" value={num(maybe)} />
+        <Legend color="bg-maroon/70" label="No" value={num(no)} />
+      </div>
+    </div>
+  )
+}
+
+function SavedBar({ saved, budget }: { saved: number; budget: number }) {
+  const pct = budget > 0 ? Math.min(100, Math.round((saved / budget) * 100)) : 0
+  return (
+    <div className="mt-4">
+      <div className="flex items-baseline justify-between text-sm">
+        <p className="font-semibold text-ink/70">Saved so far</p>
+        <p className="tabular font-semibold text-ink">
+          {pkr(saved)} <span className="font-normal text-ink/60">· {pct}%</span>
+        </p>
+      </div>
+      <div className="mt-1.5 h-3 overflow-hidden rounded-full bg-ink/10">
+        <motion.span className="block h-full origin-left rounded-full bg-sage" initial={{ scaleX: 0 }} animate={{ scaleX: pct / 100 }} transition={spring} />
+      </div>
+    </div>
+  )
+}
+
+/** Every function in order, as a little timeline. */
+function Timeline({ events, nextId, now }: { events: WeddingEvent[]; nextId: string | null; now: Date }) {
+  if (events.length === 0) return <p className="text-ink/70">No functions yet.</p>
+  return (
+    <ol className="relative space-y-1 before:absolute before:bottom-4 before:left-[0.4rem] before:top-4 before:w-0.5 before:bg-ink/10">
+      {events.map((e) => {
+        const state = countdown(e.starts_at, now)
+        const isNext = e.id === nextId
+        const done = state.kind === 'done'
+        return (
+          <li key={e.id} className={`relative flex items-start gap-3 rounded-2xl py-2 pl-0 pr-2 ${isNext ? 'bg-gold/15' : ''}`}>
+            <span
+              aria-hidden
+              className={`relative z-10 mt-2 size-3.5 shrink-0 rounded-full ring-4 ring-ivory ${isNext ? 'bg-gold' : done ? 'bg-ink/25' : 'bg-maroon'}`}
+            />
+            <div className="min-w-0 flex-1">
+              <p className={`display truncate text-lg font-semibold ${done ? 'text-ink/50' : 'text-ink'}`}>
+                {e.name}
+                {isNext && <span className="ml-2 align-middle text-xs font-bold uppercase tracking-wide text-[#6B5420]">Next</span>}
+              </p>
+              <p className="truncate text-sm text-ink/65">{e.starts_at ? format(new Date(e.starts_at), 'EEE d MMM · h:mm a') : 'No date yet'}</p>
+              <div className="text-sm">
+                <CompactCountdown state={state} />
+              </div>
+            </div>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+function SalamiSummary() {
+  const { data } = useWeddingData()
+  const recent = [...data.salami].sort((a, b) => Date.parse(b.received_at) - Date.parse(a.received_at)).slice(0, 3)
+  return (
     <>
-      <p className="eyebrow flex items-center justify-between text-ink/65">
-        {label}
-        {to && <span aria-hidden className="text-base text-ink/40">›</span>}
-      </p>
-      {children}
+      <p className="tabular text-[2rem] font-bold leading-none tracking-tight text-maroon">{pkr(data.salami_total)}</p>
+      <p className="mt-1 text-sm text-ink/70">{num(data.salami.length)} gifts logged</p>
+      {recent.length > 0 ? (
+        <ul className="mt-3 divide-y divide-ink/5">
+          {recent.map((g) => (
+            <li key={g.id} className="flex items-center justify-between gap-3 py-2">
+              <span className="truncate font-semibold">{g.giver_name}</span>
+              <span className="tabular shrink-0 text-ink/80">{pkr(g.amount)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-3 text-ink/70">When the first envelope arrives, the gate keypad is ready.</p>
+      )}
     </>
   )
-  const cls = 'surface block h-full rounded-[2rem] p-5 md:p-6'
+}
+
+function QuickSummary() {
+  const { token, data, openQuick } = useWeddingData()
+  const list = useSyncExternalStore(subscribeQuick, () => readQuick(token), () => [])
+  const recent = list
+    .map((q) => ({ q, item: data.budget_items.find((b) => b.id === q.id) }))
+    .filter((x) => x.item)
+    .slice(0, 3)
   return (
-    <motion.div {...enter(i)} data-tour={tour} className={className}>
-      {to ? (
-        <Link to={to} className={`tap ${cls}`}>
-          {body}
-        </Link>
+    <>
+      {recent.length > 0 ? (
+        <ul className="divide-y divide-ink/5">
+          {recent.map(({ q, item }) => (
+            <li key={q.id} className="flex items-center gap-3 py-2">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-maroon/10">
+                <ChipIcon id={q.chip} active={false} small />
+              </span>
+              <span className="min-w-0 flex-1 truncate font-semibold">{item!.label}</span>
+              <span className="tabular shrink-0 text-ink/80">{pkr(item!.spent)}</span>
+            </li>
+          ))}
+        </ul>
       ) : (
-        <section className={cls}>{body}</section>
+        <p className="text-ink/70">Spent something? Log it in a few taps and it lands in the budget.</p>
       )}
-    </motion.div>
+      <div className="mt-auto pt-4">
+        <button type="button" onClick={openQuick} className="tap inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-maroon/10 px-5 font-semibold text-maroon">
+          <span aria-hidden className="text-lg leading-none">+</span> Log an expense
+        </button>
+      </div>
+    </>
+  )
+}
+
+/** One line about the seating plan, inside the Guests card. */
+function SeatingLine() {
+  const { data } = useWeddingData()
+  const seatTable = useSeatTable()
+  const layout = [...(data.layouts ?? [])]
+    .filter((l) => Array.isArray(l.items) && l.items.length)
+    .map((l) => ({ l, ev: data.events.find((e) => e.id === l.event_id) }))
+    .filter((x) => x.ev)
+    .sort((a, b) => a.ev!.sort - b.ev!.sort)[0]
+  const cls = 'tap flex min-h-14 items-center gap-3 rounded-3xl bg-ink/[0.04] px-3 py-2'
+  if (!layout) {
+    return (
+      <div className="mt-auto pt-4">
+      <Link to="layout" className={cls}>
+        <img src="/planner/round-table-8.webp" alt="" width={44} height={35} loading="lazy" decoding="async" className="shrink-0" />
+        <span className="min-w-0 flex-1 text-sm text-ink/75">
+          <span className="block font-semibold text-ink">Seating Plan</span>
+          Plan the roof or courtyard with chairs and a stage.
+        </span>
+        <span aria-hidden className="text-ink/40">›</span>
+      </Link>
+      </div>
+    )
+  }
+  const { l, ev } = layout
+  const seats = seatTable ? l.items.reduce((s, i) => s + (seatTable[i.sprite] ?? 0), 0) : null
+  const coming = data.invites.filter((i) => i.event_id === ev!.id && i.rsvp_status === 'yes').reduce((s, i) => s + (i.rsvp_count ?? 1), 0)
+  const enough = seats !== null && seats >= coming
+  return (
+    <div className="mt-auto pt-4">
+    <Link to={`layout?event=${ev!.id}`} className={cls}>
+      <img src="/planner/stage.webp" alt="" width={44} height={43} loading="lazy" decoding="async" className="shrink-0" />
+      <span className="min-w-0 flex-1 text-sm">
+        <span className="block font-semibold text-ink">Seating Plan · {ev!.name}</span>
+        <span className={enough ? 'text-[#2F4A37]' : 'text-maroon'}>
+          {seats === null ? `${l.items.length} items placed` : `${num(seats)} seats for ${num(coming)} coming${enough ? ' ✓' : ` · ${num(coming - seats)} short`}`}
+        </span>
+      </span>
+      <span aria-hidden className="text-ink/40">›</span>
+    </Link>
+    </div>
   )
 }
 
@@ -502,41 +631,3 @@ function useSeatTable() {
 }
 
 /** The seating layout for the first planned function: seats placed vs RSVP headcount. */
-function LayoutCard() {
-  const { data } = useWeddingData()
-  const seatTable = useSeatTable()
-  const layout = [...(data.layouts ?? [])]
-    .filter((l) => Array.isArray(l.items) && l.items.length)
-    .map((l) => ({ l, ev: data.events.find((e) => e.id === l.event_id) }))
-    .filter((x) => x.ev)
-    .sort((a, b) => a.ev!.sort - b.ev!.sort)[0]
-  if (!layout) {
-    return (
-      <Card i={7} label="Seating layout" to="layout" className="col-span-2">
-        <div className="mt-2 flex items-center gap-4">
-          <img src="/planner/round-table-8.webp" alt="" width={84} height={66} loading="lazy" decoding="async" className="shrink-0" />
-          <p className="text-ink/75">Plan the roof, courtyard or farmhouse: drag in the stage, tables and fairy lights.</p>
-        </div>
-      </Card>
-    )
-  }
-  const { l, ev } = layout
-  const seats = seatTable ? l.items.reduce((s, i) => s + (seatTable[i.sprite] ?? 0), 0) : null
-  const coming = data.invites.filter((i) => i.event_id === ev!.id && i.rsvp_status === 'yes').reduce((s, i) => s + (i.rsvp_count ?? 1), 0)
-  const enough = seats !== null && seats >= coming
-  return (
-    <Card i={7} label={`Seating layout · ${ev!.name}`} to={`layout?event=${ev!.id}`} className="col-span-2">
-      <div className="mt-2 flex items-center gap-4">
-        <img src="/planner/stage.webp" alt="" width={84} height={82} loading="lazy" decoding="async" className="shrink-0" />
-        <div className="min-w-0">
-          <p className="tabular text-xl font-bold tracking-tight text-maroon md:text-2xl">
-            {seats === null ? '…' : num(seats)} seats <span className="font-semibold text-ink/70">for {num(coming)} coming</span>
-          </p>
-          <p className="text-sm text-ink/70">
-            {seats === null ? `${l.items.length} items placed` : enough ? 'Everyone who said yes has a seat.' : `${num(coming - seats)} more seats needed.`}
-          </p>
-        </div>
-      </div>
-    </Card>
-  )
-}

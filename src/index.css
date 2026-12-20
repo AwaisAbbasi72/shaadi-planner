@@ -212,23 +212,27 @@ body {
 }
 
 /* ---------- Quick expense "+" ---------- */
-/* Phones/tablets: just above the floating tab bar. Desktop: bottom-right. */
-.quick-fab {
-  right: 1rem;
-  bottom: calc(max(env(safe-area-inset-bottom), 0.75rem) + 4.25rem + 0.875rem);
-}
+/* Phones/tablets: the + sits in the middle of the tab bar; the panel opens just above the bar.
+   Desktop: a floating + bottom-right, panel above it. */
+.quick-fab { right: 2rem; bottom: 2rem; }
 .quick-panel {
   left: 0.75rem;
   right: 0.75rem;
-  bottom: calc(max(env(safe-area-inset-bottom), 0.75rem) + 4.25rem + 0.875rem + 3.5rem + 0.75rem);
-  max-height: calc(100dvh - max(env(safe-area-inset-bottom), 0.75rem) - 4.25rem - 0.875rem - 3.5rem - 0.75rem - max(env(safe-area-inset-top), 0.75rem));
+  bottom: calc(max(env(safe-area-inset-bottom), 0.75rem) + 4.25rem + 0.75rem);
+  max-height: calc(100dvh - max(env(safe-area-inset-bottom), 0.75rem) - 4.25rem - 0.75rem - max(env(safe-area-inset-top), 0.75rem));
 }
 @media (min-width: 768px) {
-  .quick-panel { left: auto; width: 24rem; }
+  .quick-panel { left: auto; width: 24rem; right: max(0.75rem, calc(50vw - 14rem)); }
 }
 @media (min-width: 1024px) {
-  .quick-fab { right: 2rem; bottom: 2rem; }
   .quick-panel { right: 2rem; bottom: calc(2rem + 3.5rem + 0.875rem); max-height: calc(100dvh - 2rem - 3.5rem - 0.875rem - 1.5rem); }
+}
+
+/* Room for the side bar (1024px+): 16rem bar + 1rem gaps, or 5rem when collapsed */
+:root { --rail-w: 0px; }
+@media (min-width: 1024px) {
+  :root { --rail-w: 18rem; }
+  :root[data-rail="collapsed"] { --rail-w: 7rem; }
 }
 
 /* Category icons keep a tiny idle motion while picked */

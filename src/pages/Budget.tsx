@@ -33,7 +33,7 @@ export default function Budget() {
         <div>
           <p className="eyebrow text-gold [text-shadow:0_1px_6px_rgb(46_58_70/0.7)]">{data.wedding.couple_names}</p>
           <h1 className="display text-[clamp(2.25rem,7vw,3.5rem)] font-semibold text-ivory [text-shadow:0_2px_16px_rgb(46_58_70/0.6)]">
-            {view === 'loans' ? 'Family loans' : 'Budget'}
+            {view === 'loans' ? 'Loans' : 'Budget & Gold'}
           </h1>
         </div>
         <div role="tablist" aria-label="Budget or loans" className="glass-dark flex rounded-full p-1">

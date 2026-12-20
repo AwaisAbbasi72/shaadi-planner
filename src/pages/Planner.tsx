@@ -89,7 +89,7 @@ export default function Planner() {
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <div className="fixed inset-0 z-40 grid place-items-center px-6 lg:left-[8.5rem]" style={{ background: 'linear-gradient(180deg,#4A587A 0%,#8C7FA0 45%,#D9A9A2 80%,#EBC0A6 100%)' }}>
+    <div className="fixed inset-0 z-40 grid place-items-center px-6 lg:left-[var(--rail-w)]" style={{ background: 'linear-gradient(180deg,#4A587A 0%,#8C7FA0 45%,#D9A9A2 80%,#EBC0A6 100%)' }}>
       {children}
     </div>
   )
@@ -437,7 +437,7 @@ function Workspace({ set, event, events, layout, onPickEvent }: { set: SpriteSet
   const shapeLabel = `${shape.kind === 'L' ? 'L-shape' : 'Rectangle'} · ${shape.w * FT_PER_TILE}×${shape.d * FT_PER_TILE} ft`
 
   return (
-    <div className="fixed inset-0 z-40 overflow-hidden bg-[#4A587A] lg:left-[8.5rem]">
+    <div className="fixed inset-0 z-40 overflow-hidden bg-[#4A587A] lg:left-[var(--rail-w)]">
       <div data-canvas className="absolute inset-0">
         <Scene
           ref={scene}

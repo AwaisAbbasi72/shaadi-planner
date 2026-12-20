@@ -6,7 +6,7 @@ import Tour, { tourDone } from '../components/Tour'
 import QuickExpense from '../components/QuickExpense'
 import ShaadiCompanion from '../components/ShaadiCompanion'
 import { GuideProvider } from '../components/Guide'
-import TabBar from '../components/TabBar'
+import { BottomBar, SideBar, TITLES, type NavId } from '../components/Nav'
 import Wordmark from '../components/Wordmark'
 import { getWedding } from '../lib/api'
 import { DEMO_TOKEN, getDemo, setDemo } from '../lib/demo'
@@ -23,6 +23,8 @@ export interface WeddingContext {
   /** Change the data in memory (used by demo edits and optimistic updates). */
   setData: (fn: (d: WeddingBundle) => WeddingBundle) => void
   openSetup: () => void
+  /** Open the quick expense panel. */
+  openQuick: () => void
 }
 
 // Also provided as a plain context, so pieces outside the tab outlet (the quick "+" button) can use it
@@ -68,6 +70,9 @@ export default function WeddingShell() {
   }, [load, isDemo])
 
   const openSetup = useCallback(() => setSetupOpen(true), [])
+  const [quickOpen, setQuickOpen] = useState(false)
+  const openQuick = useCallback(() => setQuickOpen(true), [])
+  const toggleQuick = useCallback(() => setQuickOpen((o) => !o), [])
 
   // Guided walkthrough: starts by itself the first time on this device (demo or a new plan), on the home tab
   const navigate = useNavigate()
@@ -76,6 +81,14 @@ export default function WeddingShell() {
   const onHome = pathname.replace(/\/$/, '') === base
   const ready = state.status === 'ok'
   const [tourOpen, setTourOpen] = useState(false)
+  // Moving to another screen closes the quick expense panel
+  useEffect(() => setQuickOpen(false), [pathname])
+  // Clear page titles in the browser tab
+  useEffect(() => {
+    const p = pathname.replace(/\/$/, '')
+    const id: NavId = p.endsWith('/guests') ? 'guests' : p.endsWith('/salami') ? 'salami' : p.endsWith('/layout') ? 'layout' : p.endsWith('/budget') ? (search.includes('view=loans') ? 'loans' : 'budget') : 'home'
+    document.title = `${TITLES[id]} · Shaadi Planner`
+  }, [pathname, search])
   const closeTour = useCallback(() => setTourOpen(false), [])
   useEffect(() => {
     if (!ready || !onHome || setupOpen || tourDone()) return
@@ -145,7 +158,8 @@ export default function WeddingShell() {
     )
   }
 
-  const ctx: WeddingContext = { token: adminToken, data: state.data, refresh: load, isDemo, setData, openSetup }
+  const ctx: WeddingContext = { token: adminToken, data: state.data, refresh: load, isDemo, setData, openSetup, openQuick }
+  const nav = { base, isDemo, quickOpen, onQuick: toggleQuick, onTour: showTour, onStartPlan: openSetup }
   return (
     <WeddingCtx.Provider value={ctx}>
     <GuideProvider side={state.data.wedding.side}>
@@ -153,13 +167,18 @@ export default function WeddingShell() {
       header={
         <ShellHeader isDemo={isDemo} onStart={openSetup} onTour={showTour} />
       }
-      tabs={<TabBar base={`/w/${adminToken}`} />}
+      tabs={
+        <>
+          <SideBar {...nav} couple={state.data.wedding.couple_names} events={state.data.events} />
+          <BottomBar {...nav} />
+        </>
+      }
     >
       <Outlet context={ctx} />
       <SetupSheet open={setupOpen} onClose={() => setSetupOpen(false)} />
       <Tour open={tourOpen} isDemo={isDemo} onClose={closeTour} onStartPlan={openSetup} />
-      {/* Quick expense "+" on every screen except the layout planner, whose item dock sits there */}
-      {!pathname.startsWith(`${base}/layout`) && <QuickExpense />}
+      {/* On the layout planner the floating desktop + would sit on its item dock */}
+      <QuickExpense open={quickOpen} onOpenChange={setQuickOpen} fab={!pathname.startsWith(`${base}/layout`)} />
     </Frame>
     </GuideProvider>
     </WeddingCtx.Provider>
@@ -168,9 +187,10 @@ export default function WeddingShell() {
 
 function ShellHeader({ isDemo, onStart, onTour }: { isDemo: boolean; onStart: () => void; onTour: () => void }) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex min-h-11 items-center gap-2">
+      {/* From 1024px the side bar carries the logo and "Show me around" */}
       <span className="sm:hidden"><Wordmark compact /></span>
-      <span className="hidden sm:inline-flex"><Wordmark /></span>
+      <span className="hidden sm:inline-flex lg:hidden"><Wordmark /></span>
       {isDemo && (
         <span className="glass inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-ink">
           <span className="size-2 rounded-full bg-gold" aria-hidden />
@@ -181,7 +201,7 @@ function ShellHeader({ isDemo, onStart, onTour }: { isDemo: boolean; onStart: ()
         type="button"
         onClick={onTour}
         aria-label="Show me around"
-        className="tap glass ml-auto inline-flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-full font-semibold text-ink md:w-auto md:px-4"
+        className="tap glass ml-auto inline-flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-full font-semibold text-ink md:w-auto md:px-4 lg:hidden"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden className="text-maroon">
           <circle cx="12" cy="12" r="9.5" stroke="currentColor" strokeWidth="2" />
@@ -190,7 +210,7 @@ function ShellHeader({ isDemo, onStart, onTour }: { isDemo: boolean; onStart: ()
         <span className="hidden md:inline">Show me around</span>
       </button>
       {isDemo && (
-        <button type="button" onClick={onStart} data-tour="start" className="tap btn-primary min-h-11 shrink-0 px-4 text-[0.95rem]">
+        <button type="button" onClick={onStart} data-tour="start" className="tap btn-primary min-h-11 shrink-0 px-4 text-[0.95rem] lg:ml-auto">
           Start my plan
         </button>
       )}
@@ -201,7 +221,7 @@ function ShellHeader({ isDemo, onStart, onTour }: { isDemo: boolean; onStart: ()
 /** Art backdrop + sticky header + content column that clears the tab bar / side rail. */
 function Frame({ header, tabs, children }: { header?: ReactNode; tabs?: ReactNode; children: ReactNode }) {
   return (
-    <div className="min-h-dvh pb-[calc(10.5rem+env(safe-area-inset-bottom))] lg:pb-28 lg:pl-[8.5rem]">
+    <div className="min-h-dvh pb-[calc(7.5rem+env(safe-area-inset-bottom))] transition-[padding] duration-300 lg:pb-28 lg:pl-[var(--rail-w)]">
       <Backdrop />
       <header
         className="sticky top-0 z-20 px-4 pb-4 pt-[max(env(safe-area-inset-top),0.75rem)] md:px-8"

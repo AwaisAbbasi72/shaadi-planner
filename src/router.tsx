@@ -30,7 +30,7 @@ const tabFallback = (
   </div>
 )
 const plannerFallback = (
-  <div className="fixed inset-0 z-40 lg:left-[8.5rem]" style={{ background: 'linear-gradient(180deg,#4A587A 0%,#8C7FA0 45%,#D9A9A2 80%,#EBC0A6 100%)' }} aria-busy="true" aria-label="Opening the planner" />
+  <div className="fixed inset-0 z-40 lg:left-[var(--rail-w)]" style={{ background: 'linear-gradient(180deg,#4A587A 0%,#8C7FA0 45%,#D9A9A2 80%,#EBC0A6 100%)' }} aria-busy="true" aria-label="Opening the planner" />
 )
 const cardFallback = <div className="min-h-dvh bg-dusk" aria-busy="true" aria-label="Opening your invitation" />
 

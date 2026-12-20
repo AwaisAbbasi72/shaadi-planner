@@ -12,11 +12,16 @@ import { useWeddingData } from '../pages/WeddingShell'
 const MAX_DIGITS = 9
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'back']
 
-/** Floating maroon "+" on every wedding screen: log an expense in a few taps. */
-export default function QuickExpense() {
-  const [open, setOpen] = useState(false)
+/**
+ * Quick expense panel. Opened by the centre + in the phone tab bar, the side bar's "Quick Expenses",
+ * or (on desktop) the floating + in the bottom-right corner, which turns into ×.
+ */
+export default function QuickExpense({ open, onOpenChange, fab }: { open: boolean; onOpenChange: (open: boolean) => void; fab: boolean }) {
   const [session, setSession] = useState(0) // fresh form each time it opens
-  const close = useCallback(() => setOpen(false), [])
+  const close = useCallback(() => onOpenChange(false), [onOpenChange])
+  useEffect(() => {
+    if (open) setSession((n) => n + 1)
+  }, [open])
 
   // Escape closes; the page behind doesn't scroll while it's open
   useEffect(() => {
@@ -48,25 +53,24 @@ export default function QuickExpense() {
         {open && <Panel key={`panel-${session}`} onClose={close} />}
       </AnimatePresence>
 
-      <motion.button
-        type="button"
-        aria-label={open ? 'Close quick expense' : 'Log an expense'}
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        onClick={() => {
-          if (!open) setSession((n) => n + 1)
-          setOpen((o) => !o)
-        }}
-        whileTap={{ scale: 0.9 }}
-        transition={spring}
-        className={`quick-fab fixed flex size-14 items-center justify-center rounded-full bg-maroon text-ivory shadow-[0_10px_28px_rgb(122_31_43/0.45),inset_0_0_0_1px_rgb(255_255_255/0.18)] ${
-          open ? 'z-[56]' : 'z-[45]'
-        }`}
-      >
-        <motion.svg width="26" height="26" viewBox="0 0 26 26" aria-hidden animate={{ rotate: open ? 135 : 0 }} transition={{ type: 'spring', bounce: 0.25, duration: 0.45 }}>
-          <path d="M13 4v18M4 13h18" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
-        </motion.svg>
-      </motion.button>
+      {fab && (
+        <motion.button
+          type="button"
+          aria-label={open ? 'Close quick expense' : 'Quick expense'}
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          onClick={() => onOpenChange(!open)}
+          whileTap={{ scale: 0.9 }}
+          transition={spring}
+          className={`quick-fab fixed hidden size-14 items-center justify-center rounded-full bg-maroon text-ivory shadow-[0_10px_28px_rgb(122_31_43/0.45),inset_0_0_0_1px_rgb(255_255_255/0.18)] lg:flex ${
+            open ? 'z-[56]' : 'z-[45]'
+          }`}
+        >
+          <motion.svg width="26" height="26" viewBox="0 0 26 26" aria-hidden animate={{ rotate: open ? 135 : 0 }} transition={{ type: 'spring', bounce: 0.25, duration: 0.45 }}>
+            <path d="M13 4v18M4 13h18" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
+          </motion.svg>
+        </motion.button>
+      )}
     </>,
     document.body,
   )
