@@ -5,6 +5,7 @@ import { format, formatDistanceToNowStrict } from 'date-fns'
 import BudgetRing from '../components/BudgetRing'
 import MoneyInput from '../components/MoneyInput'
 import Sheet from '../components/Sheet'
+import ActionIcon from '../components/ActionIcon'
 import ShaadiCompanion from '../components/ShaadiCompanion'
 import Toast, { useToast, type ToastMsg } from '../components/Toast'
 import { ChipIcon } from '../components/QuickExpense'
@@ -490,13 +491,15 @@ function ItemForm({ item, onClose, setToast }: { item: BudgetItem | null; onClos
         </div>
 
         {item && (
-          <button type="button" onClick={remove} className={`tap mt-6 min-h-12 w-full rounded-full font-semibold ${confirm ? 'bg-maroon text-ivory' : 'text-maroon'}`}>
+          <button type="button" onClick={remove} className={`tap mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full font-semibold ${confirm ? 'bg-maroon text-ivory' : 'text-maroon'}`}>
+            <ActionIcon kind="delete" />
             {confirm ? 'Tap again to delete this item' : 'Delete item'}
           </button>
         )}
       </div>
       <SheetFooter>
         <button type="button" onClick={save} disabled={!valid || saving} className="tap btn-primary min-h-14 w-full text-lg">
+          <ActionIcon kind="save" />
           {saving ? 'Saving…' : 'Save'}
         </button>
       </SheetFooter>
@@ -545,6 +548,7 @@ function PlanForm({ onClose, setToast }: { onClose: () => void; setToast: SetToa
       </div>
       <SheetFooter>
         <button type="button" onClick={save} disabled={saving || !(budget && budget > 0)} className="tap btn-primary min-h-14 w-full text-lg">
+          <ActionIcon kind="save" />
           {saving ? 'Saving…' : 'Save'}
         </button>
       </SheetFooter>
@@ -604,6 +608,7 @@ function GoldForm({ onClose, setToast }: { onClose: () => void; setToast: SetToa
       </div>
       <SheetFooter>
         <button type="button" onClick={save} disabled={saving || rate == null || rate <= 0} className="tap btn-primary min-h-14 w-full text-lg">
+          <ActionIcon kind="save" />
           {saving ? 'Saving…' : 'Save rate'}
         </button>
       </SheetFooter>
@@ -783,13 +788,15 @@ function LoanForm({ loan, onClose, setToast }: { loan: Loan | null; onClose: () 
           </button>
         )}
         {loan && (
-          <button type="button" onClick={remove} className={`tap mt-3 min-h-12 w-full rounded-full font-semibold ${confirm ? 'bg-maroon text-ivory' : 'text-maroon'}`}>
+          <button type="button" onClick={remove} className={`tap mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full font-semibold ${confirm ? 'bg-maroon text-ivory' : 'text-maroon'}`}>
+            <ActionIcon kind="delete" />
             {confirm ? 'Tap again to delete this loan' : 'Delete loan'}
           </button>
         )}
       </div>
       <SheetFooter>
         <button type="button" onClick={() => save()} disabled={!valid || saving} className="tap btn-primary min-h-14 w-full text-lg">
+          <ActionIcon kind="save" />
           {saving ? 'Saving…' : 'Save'}
         </button>
       </SheetFooter>

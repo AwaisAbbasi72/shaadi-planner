@@ -156,34 +156,88 @@ body {
   animation: glow-pulse 4.5s ease-in-out infinite;
 }
 
-/* Fairy lights along the top: warm bulbs pulsing at different speeds */
+/* Fairy lights: each string sways from its ends, each bulb swings on its cord and twinkles */
+@keyframes string-sway {
+  0%, 100% { transform: rotate(-0.35deg) translate3d(0, 0, 0); }
+  50%      { transform: rotate(0.35deg) translate3d(0, 3px, 0); }
+}
+.light-string {
+  position: absolute;
+  top: 0;
+  left: -2%;
+  right: -2%;
+  transform-origin: 50% 0;
+  animation: string-sway var(--dur, 9s) ease-in-out var(--delay, 0s) infinite;
+}
+@keyframes bulb-swing {
+  0%, 100% { transform: rotate(-7deg); }
+  50%      { transform: rotate(7deg); }
+}
+.bulb {
+  position: absolute;
+  width: 1px;
+  height: 9px;
+  margin-left: -0.5px;
+  background: rgb(30 22 26 / 0.5);
+  transform-origin: 50% 0;
+  animation: bulb-swing var(--swing, 3s) ease-in-out var(--delay, 0s) infinite;
+}
 @keyframes twinkle {
   0%, 100% { opacity: 0.35; transform: scale(0.8); }
   50%      { opacity: 1;    transform: scale(1.15); }
 }
 .fairy-light {
   position: absolute;
-  width: 7px;
-  height: 7px;
-  margin-left: -3.5px;
+  top: 7px;
+  left: -3.5px;
+  width: 8px;
+  height: 8px;
   border-radius: 9999px;
   background: radial-gradient(circle, #FFF4D6 0%, #FFD27A 45%, rgb(255 190 100 / 0) 72%);
   box-shadow: 0 0 10px 3px rgb(255 200 110 / 0.45);
   opacity: 0.7;
   animation: twinkle var(--dur, 3s) ease-in-out var(--delay, 0s) infinite;
-  will-change: transform, opacity;
 }
+.fairy-dim { width: 6px; height: 6px; left: -2.5px; box-shadow: 0 0 8px 2px rgb(255 200 110 / 0.35); }
 
-/* Marigold petals: the outer span falls, the inner one sways and turns */
+/* Lanterns: swing from the top of the cord; the glow breathes and the flame flickers */
+@keyframes lantern-swing {
+  0%, 100% { transform: rotate(-3.5deg); }
+  50%      { transform: rotate(3.5deg); }
+}
+.lantern {
+  position: absolute;
+  top: 0;
+  transform-origin: 50% 0;
+  animation: lantern-swing var(--dur, 6s) ease-in-out var(--delay, 0s) infinite;
+}
+.lantern-halo {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgb(255 210 130 / 0.55) 0%, rgb(255 180 100 / 0.18) 40%, transparent 68%);
+  animation: glow-pulse 3.8s ease-in-out var(--delay, 0s) infinite;
+}
+@keyframes flame {
+  0%, 100% { opacity: 0.95; }
+  30%      { opacity: 0.75; }
+  55%      { opacity: 1; }
+  80%      { opacity: 0.82; }
+}
+.lantern-flame { animation: flame 2.4s ease-in-out infinite; }
+
+/* Marigold petals: the outer span falls and drifts, the inner one sways and turns over */
 @keyframes petal-fall {
   0%   { transform: translate3d(0, -6vh, 0); opacity: 0; }
-  8%   { opacity: 0.85; }
+  8%   { opacity: 0.9; }
   88%  { opacity: 0.75; }
-  100% { transform: translate3d(0, 106vh, 0); opacity: 0; }
+  100% { transform: translate3d(var(--drift, 0px), 106vh, 0); opacity: 0; }
 }
 @keyframes petal-sway {
-  0%, 100% { transform: translate3d(-14px, 0, 0) rotate(-35deg); }
-  50%      { transform: translate3d(14px, 0, 0) rotate(40deg); }
+  0%   { transform: translate3d(-14px, 0, 0) rotate(-35deg) rotateX(0deg) rotateY(0deg); }
+  25%  { transform: translate3d(0, 0, 0) rotate(5deg) rotateX(50deg) rotateY(70deg); }
+  50%  { transform: translate3d(14px, 0, 0) rotate(40deg) rotateX(0deg) rotateY(160deg); }
+  75%  { transform: translate3d(0, 0, 0) rotate(0deg) rotateX(-50deg) rotateY(250deg); }
+  100% { transform: translate3d(-14px, 0, 0) rotate(-35deg) rotateX(0deg) rotateY(360deg); }
 }
 .petal-fall {
   position: absolute;
@@ -197,18 +251,45 @@ body {
   border-radius: 60% 40% 60% 40% / 70% 60% 40% 30%;
   box-shadow: inset -2px -1px 0 rgb(170 80 20 / 0.35);
   animation: petal-sway var(--sway, 4.5s) ease-in-out var(--delay, 0s) infinite;
-  will-change: transform;
 }
 
-/* Small phones: half the ambient pieces, for speed */
+/* A slow band of light sweeping across the sky */
+.sky {
+  position: absolute;
+  inset: 0 0 45% 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
+}
+@keyframes shimmer {
+  0%   { transform: translate3d(-120%, 0, 0) skewX(-18deg); opacity: 0; }
+  15%  { opacity: 1; }
+  70%  { opacity: 1; }
+  100% { transform: translate3d(320%, 0, 0) skewX(-18deg); opacity: 0; }
+}
+.sky-shimmer {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent 0%, rgb(255 232 190 / 0.14) 50%, transparent 100%);
+  animation: shimmer 16s ease-in-out 1s infinite;
+}
+
+/* Small phones: about half the ambient pieces, for speed. Extra strings and lanterns from 768px. */
 @media (max-width: 480px) {
   .ambient-half { display: none; }
 }
+@media (max-width: 767px) {
+  .ambient-wide { display: none; }
+}
+/* Paused while the tab is hidden */
+.ambient-paused, .ambient-paused * { animation-play-state: paused !important; }
 
 @media (prefers-reduced-motion: reduce) {
   .tap, .tap:active { transition: none; transform: none; }
-  .sparkle, .lantern-glow, .fairy-light, .petal-fall, .petal { animation: none; }
-  .sparkle, .petal-fall { opacity: 0; }
+  .sparkle, .lantern-glow, .fairy-light, .petal-fall, .petal, .light-string, .bulb,
+  .lantern, .lantern-halo, .lantern-flame, .sky-shimmer { animation: none; }
+  .sparkle, .petal-fall, .sky-shimmer { opacity: 0; }
 }
 
 /* ---------- Quick expense "+" ---------- */

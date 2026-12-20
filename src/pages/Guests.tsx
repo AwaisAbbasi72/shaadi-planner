@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
 import Sheet from '../components/Sheet'
+import ActionIcon from '../components/ActionIcon'
 import ShaadiCompanion, { type CompanionState } from '../components/ShaadiCompanion'
 import { inviteMessage, inviteUrl, waLink } from '../lib/invite'
 import { num } from '../lib/format'
@@ -241,9 +242,7 @@ function statusOf(i: Invite): { label: string; cls: string } {
 
 function WhatsAppIcon() {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-      <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z" />
-    </svg>
+    <ActionIcon kind="whatsapp" size={22} />
   )
 }
 
@@ -486,9 +485,11 @@ function GuestDetail({ guest, events, onClose, onError, onSent }: { guest: Guest
                     onClick={() => onSent(guest.name)}
                     className="tap inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#128C7E]/10 px-4 text-sm font-semibold text-[#0E6B60]"
                   >
+                    <ActionIcon kind="whatsapp" size={17} />
                     WhatsApp
                   </a>
-                  <button type="button" onClick={() => copy(invite.invite_token)} className="tap min-h-11 rounded-full bg-ink/5 px-4 text-sm font-semibold">
+                  <button type="button" onClick={() => copy(invite.invite_token)} className="tap inline-flex min-h-11 items-center gap-1.5 rounded-full bg-ink/5 px-4 text-sm font-semibold">
+                    <ActionIcon kind="share" size={17} />
                     {copied === invite.invite_token ? 'Copied ✓' : 'Copy link'}
                   </button>
                   <Link to={`/i/${invite.invite_token}?preview=1&back=${encodeURIComponent(`/w/${token}/guests`)}`} className="tap inline-flex min-h-11 items-center rounded-full bg-ink/5 px-4 text-sm font-semibold">
@@ -501,7 +502,8 @@ function GuestDetail({ guest, events, onClose, onError, onSent }: { guest: Guest
                   >
                     Design: {invite.template === 'classic' ? 'Classic' : 'Floral'}
                   </button>
-                  <button type="button" onClick={() => run(actions.removeInvite(invite.id))} className="tap min-h-11 rounded-full px-3 text-sm font-semibold text-maroon">
+                  <button type="button" onClick={() => run(actions.removeInvite(invite.id))} className="tap inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-maroon">
+                    <ActionIcon kind="delete" size={17} />
                     Remove
                   </button>
                 </div>
@@ -532,6 +534,7 @@ function GuestDetail({ guest, events, onClose, onError, onSent }: { guest: Guest
           }
           className="tap btn-primary w-full"
         >
+          <ActionIcon kind="save" />
           Save details
         </button>
       </div>
@@ -542,8 +545,9 @@ function GuestDetail({ guest, events, onClose, onError, onSent }: { guest: Guest
           if (!confirmDelete) return setConfirmDelete(true)
           run(actions.removeGuest(guest.id).then(onClose))
         }}
-        className={`tap mt-4 min-h-12 w-full rounded-full font-semibold ${confirmDelete ? 'bg-maroon text-ivory' : 'text-maroon'}`}
+        className={`tap mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full font-semibold ${confirmDelete ? 'bg-maroon text-ivory' : 'text-maroon'}`}
       >
+        <ActionIcon kind="delete" />
         {confirmDelete ? `Tap again to delete ${guest.name} and their cards` : 'Delete guest'}
       </button>
     </div>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion, type TargetAndTransition } from 'motion/react'
+import ActionIcon, { type ActionKind } from './ActionIcon'
 import ShaadiCompanion from './ShaadiCompanion'
 import { useGuide } from './Guide'
 import { pkr } from '../lib/format'
@@ -290,6 +291,7 @@ function Panel({ onClose }: { onClose: () => void }) {
             <div className="shrink-0 border-t border-ink/5 bg-ivory/70 px-4 pb-4 pt-3 md:px-5">
               {error && <p className="mb-2 text-sm font-semibold text-maroon">That didn’t save. Check your internet and try again.</p>}
               <button type="submit" disabled={!canSave} className="tap btn-primary min-h-14 w-full text-lg">
+                <ActionIcon kind="save" size={22} />
                 {saving ? 'Saving…' : amount > 0 ? `Save ${pkr(amount)}` : 'Save'}
               </button>
             </div>
@@ -402,9 +404,10 @@ function ReceiptView({ saved, onAnother, onDone }: { saved: Saved; onAnother: ()
               ref={optsRef}
             >
               <div className="grid grid-cols-2 gap-2 pt-4">
-                <ShareLink href={`https://wa.me/?text=${encodeURIComponent(text)}`} label="WhatsApp" tone="bg-[#128C7E] text-white" />
-                <ShareLink href={`mailto:?subject=${encodeURIComponent(`Shaadi expense: ${pkr(receipt.amount)}`)}&body=${encodeURIComponent(text)}`} label="Email" />
-                <button type="button" onClick={copy} className="tap min-h-12 rounded-full bg-white/90 font-semibold text-ink ring-1 ring-ink/10">
+                <ShareLink href={`https://wa.me/?text=${encodeURIComponent(text)}`} label="WhatsApp" icon="whatsapp" tone="bg-[#128C7E] text-white" />
+                <ShareLink href={`mailto:?subject=${encodeURIComponent(`Shaadi expense: ${pkr(receipt.amount)}`)}&body=${encodeURIComponent(text)}`} label="Email" icon="share" />
+                <button type="button" onClick={copy} className="tap inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-white/90 font-semibold text-ink ring-1 ring-ink/10">
+                  <ActionIcon kind="share" size={18} />
                   {copied ? 'Copied ✓' : 'Copy'}
                 </button>
                 {url ? (
@@ -450,9 +453,10 @@ function ReceiptRow({ k, v }: { k: string; v: string }) {
   )
 }
 
-function ShareLink({ href, label, tone = 'bg-white/90 text-ink ring-1 ring-ink/10' }: { href: string; label: string; tone?: string }) {
+function ShareLink({ href, label, icon, tone = 'bg-white/90 text-ink ring-1 ring-ink/10' }: { href: string; label: string; icon: ActionKind; tone?: string }) {
   return (
-    <a href={href} target="_blank" rel="noreferrer" className={`tap inline-flex min-h-12 items-center justify-center rounded-full font-semibold ${tone}`}>
+    <a href={href} target="_blank" rel="noreferrer" className={`tap inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full font-semibold ${tone}`}>
+      <ActionIcon kind={icon} size={18} />
       {label}
     </a>
   )

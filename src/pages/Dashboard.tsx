@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { differenceInCalendarDays, format } from 'date-fns'
 import BudgetRing from '../components/BudgetRing'
 import { BigCountdown, CompactCountdown } from '../components/Countdown'
+import ActionIcon from '../components/ActionIcon'
 import ShaadiCompanion, { type CompanionState } from '../components/ShaadiCompanion'
 import { isLateNight } from '../components/Guide'
 import { ICONS as NAV_ICONS, type NavId } from '../components/Nav'
@@ -549,6 +550,7 @@ function EditNamesForm({ onClose }: { onClose: () => void }) {
         Shows as <span className="font-semibold text-ink">{names}</span>
       </p>
       <button type="submit" disabled={saving} className="tap btn-primary mt-5 min-h-14 w-full text-lg">
+        <ActionIcon kind="save" />
         {saving ? 'Saving…' : 'Save names'}
       </button>
     </form>
@@ -601,10 +603,12 @@ function SaveBanner({ token, names }: { token: string; names: string }) {
           </div>
           <p className="mt-3 truncate rounded-full bg-white px-4 py-2 font-mono text-xs text-ink/75">{link}</p>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <button onClick={copy} className="tap min-h-11 rounded-full bg-ink font-semibold text-ivory">
+            <button onClick={copy} className="tap inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-ink font-semibold text-ivory">
+              <ActionIcon kind="share" size={17} />
               {copied ? 'Copied ✓' : 'Copy link'}
             </button>
-            <a href={wa} target="_blank" rel="noreferrer" className="tap flex min-h-11 items-center justify-center rounded-full bg-[#128C7E] font-semibold text-white">
+            <a href={wa} target="_blank" rel="noreferrer" className="tap flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-[#128C7E] font-semibold text-white">
+              <ActionIcon kind="whatsapp" size={17} />
               WhatsApp to me
             </a>
           </div>

@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { format } from 'date-fns'
 import MoneyInput from '../components/MoneyInput'
 import Sheet from '../components/Sheet'
+import ActionIcon from '../components/ActionIcon'
 import ShaadiCompanion from '../components/ShaadiCompanion'
 import Toast, { useToast, type ToastMsg } from '../components/Toast'
 import { num, pkr } from '../lib/format'
@@ -299,6 +300,7 @@ function GatePanel({ events, onEdit, keysEnabled, setToast }: { events: WeddingE
       </div>
 
       <button type="button" onClick={save} disabled={!canSave} className="tap btn-primary mt-4 min-h-14 w-full text-lg">
+        <ActionIcon kind="save" size={22} />
         {saving ? 'Saving…' : amount ? `Save ${pkr(amount)}` : 'Save'}
       </button>
 
@@ -361,9 +363,7 @@ function LedgerPanel({ events, onEdit }: { events: WeddingEvent[]; onEdit: (s: S
           aria-disabled={empty}
           className={`tap inline-flex min-h-11 items-center gap-2 rounded-full bg-[#1F7A4D] px-4 font-semibold text-white ${empty ? 'pointer-events-none opacity-40' : ''}`}
         >
-          <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden>
-            <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.6 11.6 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z" />
-          </svg>
+          <ActionIcon kind="whatsapp" />
           Share summary
         </a>
       </div>
@@ -528,12 +528,14 @@ function EditForm({ entry, events, onClose, setToast }: { entry: SalamiEntry; ev
           <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="e.g. Sent with Bilal Bhai" className="field min-h-12 w-full px-4 outline-none placeholder:text-ink/40" />
         </Field>
 
-        <button type="button" onClick={remove} className={`tap mt-6 min-h-12 w-full rounded-full font-semibold ${confirm ? 'bg-maroon text-ivory' : 'text-maroon'}`}>
+        <button type="button" onClick={remove} className={`tap mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full font-semibold ${confirm ? 'bg-maroon text-ivory' : 'text-maroon'}`}>
+          <ActionIcon kind="delete" />
           {confirm ? 'Tap again to delete this entry' : 'Delete entry'}
         </button>
       </div>
       <div className="shrink-0 border-t border-ink/5 px-6 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3">
         <button type="button" onClick={save} disabled={saving || !name.trim() || !amount} className="tap btn-primary min-h-14 w-full text-lg">
+          <ActionIcon kind="save" />
           {saving ? 'Saving…' : 'Save'}
         </button>
       </div>

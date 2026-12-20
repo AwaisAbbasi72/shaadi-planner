@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
 import { format } from 'date-fns'
 import Backdrop from '../components/Backdrop'
+import ActionIcon from '../components/ActionIcon'
 import ShaadiCompanion, { type CompanionState } from '../components/ShaadiCompanion'
 import { GuideProvider } from '../components/Guide'
 import { getInvite, markInviteOpened, submitRsvp } from '../lib/api'
@@ -559,6 +560,7 @@ function Rsvp({
             </Field>
 
             <button type="button" onClick={submit} disabled={!status || saving || preview} className="tap btn-primary mt-5 min-h-14 w-full text-lg">
+              <ActionIcon kind="send" />
               {saving ? 'Sending…' : data.rsvp_status ? 'Update my reply' : 'Send my reply'}
             </button>
             {preview && <p className="mt-2 text-center text-sm text-ink/70">This is a preview. Your guests reply here.</p>}

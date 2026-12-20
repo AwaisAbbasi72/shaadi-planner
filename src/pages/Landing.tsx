@@ -1,11 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
-import { motion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react'
 import Backdrop from '../components/Backdrop'
 import Guide from '../components/Guide'
+import Intro, { BrandPill, shouldPlayIntro } from '../components/Intro'
 import SetupSheet from '../components/SetupSheet'
 import Sheet from '../components/Sheet'
-import Wordmark from '../components/Wordmark'
 import { DEMO_TOKEN } from '../lib/demo'
 import { spring } from '../lib/motion'
 import { listSaved, type SavedWedding } from '../lib/saved'
@@ -19,12 +19,36 @@ export function HomeRedirect() {
 
 const FEATURES = ['Live countdowns', 'Budget & gold by tola', 'WhatsApp invites + RSVP', 'Salami ledger', 'Seating layout']
 
+// After the opening: the card rises, then its parts, buttons and feature pills stagger in
+const CARD: Variants = {
+  hidden: { opacity: 0, y: 48 },
+  show: { opacity: 1, y: 0, transition: { ...spring, staggerChildren: 0.06, delayChildren: 0.1 } },
+}
+const ITEM: Variants = {
+  hidden: { opacity: 0, y: 16 },
+  show: { opacity: 1, y: 0, transition: spring },
+}
+const GROUP: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.06 } } }
+const PILLS: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.06, delayChildren: 0.35 } } }
+const PILL: Variants = {
+  hidden: { opacity: 0, y: 12, scale: 0.9 },
+  show: { opacity: 1, y: 0, scale: 1, transition: { type: 'spring', bounce: 0.3, duration: 0.5 } },
+}
+// Motion owns these buttons' transform, so the press-in comes from whileTap instead of .tap:active
+const PRESS = { scale: 0.97, opacity: 0.9 }
+const MotionLink = motion.create(Link)
+
 /** Welcome / "login" page (`/`, `/welcome`, and `/new` with the questionnaire open). No passwords, no accounts. */
 export default function Landing({ startOpen = false }: { startOpen?: boolean }) {
   const navigate = useNavigate()
   const saved = listSaved()
   const [setup, setSetup] = useState(startOpen)
   const [haveOne, setHaveOne] = useState(false)
+  const reduce = useReducedMotion()
+  // Opening animation: first visit per session only, never with reduced motion or straight into sign-up
+  const [intro, setIntro] = useState(() => !startOpen && shouldPlayIntro())
+  const endIntro = useCallback(() => setIntro(false), [])
+  const ready = !intro
 
   const closeSetup = () => {
     setSetup(false)
@@ -34,67 +58,71 @@ export default function Landing({ startOpen = false }: { startOpen?: boolean }) 
   return (
     <div className="min-h-dvh">
       <Backdrop />
-      <header className="mx-auto flex max-w-[1200px] items-center justify-between px-5 pt-[max(env(safe-area-inset-top),1rem)] md:px-8">
-        <Wordmark />
+      <AnimatePresence>{intro && <Intro key="intro" onDone={endIntro} />}</AnimatePresence>
+
+      <header inert={!ready} className="mx-auto flex min-h-[calc(2.75rem+max(env(safe-area-inset-top),1rem))] max-w-[1200px] items-center justify-between px-5 pt-[max(env(safe-area-inset-top),1rem)] md:px-8">
+        {ready && <BrandPill />}
       </header>
 
-      <main className="mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-6 px-4 pb-10 pt-4 md:px-8 lg:min-h-[calc(100dvh-5rem)] lg:grid-cols-[1.15fr_1fr] lg:gap-12">
+      <main inert={!ready} className="mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-6 px-4 pb-10 pt-4 md:px-8 lg:min-h-[calc(100dvh-5rem)] lg:grid-cols-[1.15fr_1fr] lg:gap-12">
         <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={spring}
+          variants={CARD}
+          initial={reduce ? false : 'hidden'}
+          animate={ready ? 'show' : 'hidden'}
           className="glass relative rounded-[2rem] p-5 md:p-10"
           aria-labelledby="welcome-title"
         >
           {/* Munna waving on the left, Guddi waving on the right */}
-          <div className="grid grid-cols-2 items-end gap-2 md:gap-6">
+          <motion.div variants={ITEM} className="grid grid-cols-2 items-end gap-2 md:gap-6">
             <Guide who="munna" pose="wave" size={92} eager bubble="top" say="Salam! I’m Munna." className="md:hidden" />
             <Guide who="guddi" pose="wave" size={92} eager bubble="top" say="And I’m Guddi! We’ll guide you." className="md:hidden" />
             <Guide who="munna" pose="wave" size={128} eager bubble="top" say="Salam! I’m Munna." className="hidden md:flex" />
             <Guide who="guddi" pose="wave" size={128} eager bubble="top" say="And I’m Guddi! We’ll guide you." className="hidden md:flex" />
-          </div>
+          </motion.div>
 
-          <p className="eyebrow mt-6 text-maroon">Shaadi Planner</p>
-          <h1 id="welcome-title" className="display mt-2 text-[clamp(2.2rem,7vw,4.25rem)] font-semibold text-maroon">
+          <motion.p variants={ITEM} className="eyebrow mt-6 text-maroon">Shaadi Planner</motion.p>
+          <motion.h1 variants={ITEM} id="welcome-title" className="display mt-2 text-[clamp(2.2rem,7vw,4.25rem)] font-semibold text-maroon">
             Plan the whole shaadi from one phone.
-          </h1>
-          <p className="mt-4 max-w-[36rem] text-lg leading-relaxed text-ink/80">
+          </motion.h1>
+          <motion.p variants={ITEM} className="mt-4 max-w-[36rem] text-lg leading-relaxed text-ink/80">
             Countdowns, budget and gold, WhatsApp invites with RSVPs, salami at the gate, and a seating layout for the roof. No sign-up, no password.
-          </p>
+          </motion.p>
 
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <motion.div variants={GROUP} className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             {saved.slice(0, 1).map((w) => (
-              <Link key={w.token} to={`/w/${w.token}`} className="tap btn-primary min-h-14 text-lg">
+              <MotionLink variants={ITEM} whileTap={PRESS} key={w.token} to={`/w/${w.token}`} className="tap btn-primary min-h-14 text-lg">
                 Continue planning · {w.names}
-              </Link>
+              </MotionLink>
             ))}
-            <button
+            <motion.button
+              variants={ITEM}
+              whileTap={PRESS}
               type="button"
               onClick={() => setSetup(true)}
               className={`tap min-h-14 text-lg ${saved.length ? 'btn-glass bg-white ring-1 ring-maroon/20' : 'btn-primary'}`}
             >
               Start my plan
-            </button>
-            <Link to={`/w/${DEMO_TOKEN}`} className="tap btn-glass min-h-14 bg-white text-lg ring-1 ring-maroon/20">
+            </motion.button>
+            <MotionLink variants={ITEM} whileTap={PRESS} to={`/w/${DEMO_TOKEN}`} className="tap btn-glass min-h-14 bg-white text-lg ring-1 ring-maroon/20">
               See the demo wedding
-            </Link>
-            <button type="button" onClick={() => setHaveOne(true)} className="tap btn-glass min-h-14 text-lg ring-1 ring-maroon/20">
+            </MotionLink>
+            <motion.button variants={ITEM} whileTap={PRESS} type="button" onClick={() => setHaveOne(true)} className="tap btn-glass min-h-14 text-lg ring-1 ring-maroon/20">
               I already have a plan
-            </button>
-          </div>
+            </motion.button>
+          </motion.div>
         </motion.section>
 
         <motion.ul
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ ...spring, delay: 0.08 }}
+          variants={PILLS}
+          initial={reduce ? false : 'hidden'}
+          animate={ready ? 'show' : 'hidden'}
           className="flex flex-wrap gap-2 lg:flex-col lg:items-start"
           aria-label="What you can do"
         >
           {FEATURES.map((f) => (
-            <li key={f} className="glass rounded-full px-4 py-2.5 font-semibold text-ink">
+            <motion.li variants={PILL} key={f} className="glass rounded-full px-4 py-2.5 font-semibold text-ink">
               {f}
-            </li>
+            </motion.li>
           ))}
         </motion.ul>
       </main>
