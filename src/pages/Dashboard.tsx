@@ -93,7 +93,7 @@ export default function Dashboard() {
       {!isDemo && <SaveBanner token={token} names={wedding.couple_names} />}
 
       {/* Greeting */}
-      <motion.section {...enter(0)} className="glass relative mt-12 rounded-[2rem] px-5 pb-5 pt-16 md:mt-14 md:px-8 md:pb-7 md:pt-8">
+      <motion.section {...enter(0)} data-tour="greeting" className="glass relative mt-12 rounded-[2rem] px-5 pb-5 pt-16 md:mt-14 md:px-8 md:pb-7 md:pt-8">
         <ShaadiCompanion
           state={pose}
           say={say}
@@ -205,7 +205,7 @@ export default function Dashboard() {
         </Card>
 
         {/* Budget */}
-        <Card i={4} label="Budget" to="budget" className="lg:col-span-6">
+        <Card i={4} label="Budget" to="budget" tour="budget" className="lg:col-span-6">
           <div className="mt-2 flex items-center gap-4">
             <BudgetRing budget={Number(wedding.total_budget)} planned={planned} spent={spent} />
             <div className="min-w-0 flex-1 space-y-1.5">
@@ -297,7 +297,7 @@ export default function Dashboard() {
   )
 }
 
-function Card({ i, label, to, className = '', children }: { i: number; label: string; to?: string; className?: string; children: ReactNode }) {
+function Card({ i, label, to, tour, className = '', children }: { i: number; label: string; to?: string; tour?: string; className?: string; children: ReactNode }) {
   const body = (
     <>
       <p className="eyebrow flex items-center justify-between text-ink/65">
@@ -309,7 +309,7 @@ function Card({ i, label, to, className = '', children }: { i: number; label: st
   )
   const cls = 'surface block h-full rounded-[2rem] p-5 md:p-6'
   return (
-    <motion.div {...enter(i)} className={className}>
+    <motion.div {...enter(i)} data-tour={tour} className={className}>
       {to ? (
         <Link to={to} className={`tap ${cls}`}>
           {body}

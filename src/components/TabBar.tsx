@@ -35,6 +35,7 @@ export default function TabBar({ base }: { base: string }) {
               <NavLink
                 to={link(t.to)}
                 end
+                data-tour={`tab-${t.label.toLowerCase()}`}
                 className={({ isActive }) =>
                   `tap relative flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-full text-[0.72rem] font-semibold ${
                     isActive ? 'text-ink' : 'text-ivory/85'
@@ -64,6 +65,7 @@ export default function TabBar({ base }: { base: string }) {
               <NavLink
                 to={link(t.to)}
                 end
+                data-tour={`tab-${t.label.toLowerCase()}`}
                 className={({ isActive }) =>
                   `tap relative flex size-[4.5rem] flex-col items-center justify-center gap-1 rounded-full text-[0.72rem] font-semibold ${
                     isActive ? 'text-ink' : 'text-ivory/85 hover:text-ivory'

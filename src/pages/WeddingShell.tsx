@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, Outlet, useLocation, useOutletContext, useParams } from 'react-router'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { Link, Outlet, useLocation, useNavigate, useOutletContext, useParams } from 'react-router'
 import Backdrop from '../components/Backdrop'
 import SetupSheet from '../components/SetupSheet'
-import Sheet from '../components/Sheet'
+import Tour, { tourDone } from '../components/Tour'
 import ShaadiCompanion from '../components/ShaadiCompanion'
 import { GuideProvider } from '../components/Guide'
 import TabBar from '../components/TabBar'
 import Wordmark from '../components/Wordmark'
 import { getWedding } from '../lib/api'
 import { DEMO_TOKEN, getDemo, setDemo } from '../lib/demo'
-import { markNudgeShown, nudgeShown, rememberWedding } from '../lib/saved'
+import { rememberWedding } from '../lib/saved'
 import type { WeddingBundle } from '../lib/types'
 
 export interface WeddingContext {
@@ -29,9 +29,6 @@ export function useWeddingData() {
 }
 
 type State = { status: 'loading' } | { status: 'missing' } | { status: 'error'; message: string } | { status: 'ok'; data: WeddingBundle }
-
-const NUDGE_AFTER_MS = 25_000
-const NUDGE_AFTER_TABS = 2
 
 export default function WeddingShell() {
   const { adminToken = '' } = useParams()
@@ -64,10 +61,36 @@ export default function WeddingShell() {
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [load, isDemo])
 
-  const openSetup = useCallback(() => {
-    markNudgeShown() // they found it themselves; no need to nudge
-    setSetupOpen(true)
-  }, [])
+  const openSetup = useCallback(() => setSetupOpen(true), [])
+
+  // Guided walkthrough: starts by itself the first time on this device (demo or a new plan), on the home tab
+  const navigate = useNavigate()
+  const { pathname, search } = useLocation()
+  const base = `/w/${adminToken}`
+  const onHome = pathname.replace(/\/$/, '') === base
+  const ready = state.status === 'ok'
+  const [tourOpen, setTourOpen] = useState(false)
+  const closeTour = useCallback(() => setTourOpen(false), [])
+  useEffect(() => {
+    if (!ready || !onHome || setupOpen || tourDone()) return
+    // A brand-new plan gets a moment to celebrate first
+    const id = window.setTimeout(() => setTourOpen(true), search.includes('new=1') ? 2200 : 1100)
+    return () => clearTimeout(id)
+  }, [ready, onHome, setupOpen, search])
+  // "Show me around": from another tab, go home first and start once the dashboard is on screen
+  const [tourAsked, setTourAsked] = useState(false)
+  const showTour = useCallback(() => {
+    if (!onHome) navigate(base)
+    setTourAsked(true)
+  }, [onHome, navigate, base])
+  useEffect(() => {
+    if (!tourAsked || !onHome) return
+    const id = window.setTimeout(() => {
+      setTourAsked(false)
+      setTourOpen(true)
+    }, 450)
+    return () => clearTimeout(id)
+  }, [tourAsked, onHome])
 
   const setData = useCallback((fn: (d: WeddingBundle) => WeddingBundle) => {
     setState((s) => {
@@ -77,8 +100,6 @@ export default function WeddingShell() {
       return { status: 'ok', data }
     })
   }, [isDemo])
-
-  const nudge = useDemoNudge(isDemo && !setupOpen)
 
   if (state.status === 'loading') return <Frame><Skeleton /></Frame>
   if (state.status !== 'ok') {
@@ -123,76 +144,43 @@ export default function WeddingShell() {
     <GuideProvider side={state.data.wedding.side}>
     <Frame
       header={
-        <ShellHeader isDemo={isDemo} onStart={openSetup} />
+        <ShellHeader isDemo={isDemo} onStart={openSetup} onTour={showTour} />
       }
       tabs={<TabBar base={`/w/${adminToken}`} />}
     >
       <Outlet context={ctx} />
       <SetupSheet open={setupOpen} onClose={() => setSetupOpen(false)} />
-      <Sheet open={nudge.open} onClose={nudge.close} label="Ready to plan your own shaadi?">
-        <div className="flex flex-col items-center px-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] pt-4 text-center md:pt-8">
-          <ShaadiCompanion state="idle" size={120} />
-          <h2 className="display mt-4 text-[clamp(1.9rem,6vw,2.5rem)] font-semibold text-maroon">Ready to plan your own shaadi?</h2>
-          <p className="mt-2 max-w-sm text-ink/75">A few quick questions and you’ll have your own countdowns, budget and invites. No login needed.</p>
-          <div className="mt-6 flex w-full max-w-sm flex-col gap-3">
-            <button type="button" onClick={() => { nudge.close(); openSetup() }} className="tap btn-primary min-h-14 text-lg">
-              Start my plan
-            </button>
-            <button type="button" onClick={nudge.close} className="tap inline-flex min-h-12 items-center justify-center rounded-full font-semibold text-maroon">
-              Keep exploring
-            </button>
-          </div>
-        </div>
-      </Sheet>
+      <Tour open={tourOpen} isDemo={isDemo} onClose={closeTour} onStartPlan={openSetup} />
     </Frame>
     </GuideProvider>
   )
 }
 
-/** Shows the "Ready to plan?" sheet once per session: after ~25s or 2 tab visits, whichever is first. */
-function useDemoNudge(active: boolean) {
-  const [open, setOpen] = useState(false)
-  const location = useLocation()
-  const tabs = useRef(0)
-  const first = useRef(true)
-
-  const show = useCallback(() => {
-    if (nudgeShown()) return
-    markNudgeShown()
-    setOpen(true)
-  }, [])
-
-  useEffect(() => {
-    if (!active || nudgeShown()) return
-    const id = window.setTimeout(show, NUDGE_AFTER_MS)
-    return () => clearTimeout(id)
-  }, [active, show])
-
-  useEffect(() => {
-    if (first.current) {
-      first.current = false
-      return
-    }
-    tabs.current += 1
-    if (active && tabs.current >= NUDGE_AFTER_TABS) show()
-  }, [location.pathname, active, show])
-
-  return { open, close: useCallback(() => setOpen(false), []) }
-}
-
-function ShellHeader({ isDemo, onStart }: { isDemo: boolean; onStart: () => void }) {
+function ShellHeader({ isDemo, onStart, onTour }: { isDemo: boolean; onStart: () => void; onTour: () => void }) {
   return (
     <div className="flex items-center gap-2">
       <span className="sm:hidden"><Wordmark compact /></span>
       <span className="hidden sm:inline-flex"><Wordmark /></span>
       {isDemo && (
-        <span className="glass inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-ink">
+        <span className="glass inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-ink">
           <span className="size-2 rounded-full bg-gold" aria-hidden />
-          Demo wedding
+          Demo<span className="hidden min-[400px]:inline"> wedding</span>
         </span>
       )}
+      <button
+        type="button"
+        onClick={onTour}
+        aria-label="Show me around"
+        className="tap glass ml-auto inline-flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-full font-semibold text-ink md:w-auto md:px-4"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden className="text-maroon">
+          <circle cx="12" cy="12" r="9.5" stroke="currentColor" strokeWidth="2" />
+          <path d="m15.5 8.5-2 5-5 2 2-5z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+        </svg>
+        <span className="hidden md:inline">Show me around</span>
+      </button>
       {isDemo && (
-        <button type="button" onClick={onStart} className="tap btn-primary ml-auto min-h-11 px-4 text-[0.95rem]">
+        <button type="button" onClick={onStart} data-tour="start" className="tap btn-primary min-h-11 shrink-0 px-4 text-[0.95rem]">
           Start my plan
         </button>
       )}
