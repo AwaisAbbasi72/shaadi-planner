@@ -156,10 +156,59 @@ body {
   animation: glow-pulse 4.5s ease-in-out infinite;
 }
 
+/* Fairy lights along the top: warm bulbs pulsing at different speeds */
+@keyframes twinkle {
+  0%, 100% { opacity: 0.35; transform: scale(0.8); }
+  50%      { opacity: 1;    transform: scale(1.15); }
+}
+.fairy-light {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #FFF4D6 0%, #FFD27A 45%, rgb(255 190 100 / 0) 72%);
+  box-shadow: 0 0 10px 3px rgb(255 200 110 / 0.45);
+  opacity: 0.7;
+  animation: twinkle var(--dur, 3s) ease-in-out var(--delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+/* Marigold petals: the outer span falls, the inner one sways and turns */
+@keyframes petal-fall {
+  0%   { transform: translate3d(0, -6vh, 0); opacity: 0; }
+  8%   { opacity: 0.85; }
+  88%  { opacity: 0.75; }
+  100% { transform: translate3d(0, 106vh, 0); opacity: 0; }
+}
+@keyframes petal-sway {
+  0%, 100% { transform: translate3d(-14px, 0, 0) rotate(-35deg); }
+  50%      { transform: translate3d(14px, 0, 0) rotate(40deg); }
+}
+.petal-fall {
+  position: absolute;
+  top: 0;
+  opacity: 0;
+  animation: petal-fall var(--fall, 20s) linear var(--delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+.petal {
+  display: block;
+  border-radius: 60% 40% 60% 40% / 70% 60% 40% 30%;
+  box-shadow: inset -2px -1px 0 rgb(170 80 20 / 0.35);
+  animation: petal-sway var(--sway, 4.5s) ease-in-out var(--delay, 0s) infinite;
+  will-change: transform;
+}
+
+/* Small phones: half the ambient pieces, for speed */
+@media (max-width: 480px) {
+  .ambient-half { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tap, .tap:active { transition: none; transform: none; }
-  .sparkle, .lantern-glow { animation: none; }
-  .sparkle { opacity: 0; }
+  .sparkle, .lantern-glow, .fairy-light, .petal-fall, .petal { animation: none; }
+  .sparkle, .petal-fall { opacity: 0; }
 }
 
 .no-scrollbar { scrollbar-width: none; }
