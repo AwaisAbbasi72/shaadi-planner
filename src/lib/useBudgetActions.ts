@@ -35,6 +35,7 @@ export function useBudgetActions() {
         ...d,
         budget_items: d.budget_items.some((b) => b.id === saved.id) ? d.budget_items.map((b) => (b.id === saved.id ? saved : b)) : [...d.budget_items, saved],
       }))
+      return saved
     },
     [isDemo, rate, token, setData],
   )

@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { Link, Outlet, useLocation, useNavigate, useOutletContext, useParams } from 'react-router'
 import Backdrop from '../components/Backdrop'
 import SetupSheet from '../components/SetupSheet'
 import Tour, { tourDone } from '../components/Tour'
+import QuickExpense from '../components/QuickExpense'
 import ShaadiCompanion from '../components/ShaadiCompanion'
 import { GuideProvider } from '../components/Guide'
 import TabBar from '../components/TabBar'
@@ -24,8 +25,13 @@ export interface WeddingContext {
   openSetup: () => void
 }
 
+// Also provided as a plain context, so pieces outside the tab outlet (the quick "+" button) can use it
+const WeddingCtx = createContext<WeddingContext | null>(null)
+
 export function useWeddingData() {
-  return useOutletContext<WeddingContext>()
+  const outlet = useOutletContext<WeddingContext | undefined>()
+  const own = useContext(WeddingCtx)
+  return (outlet ?? own)!
 }
 
 type State = { status: 'loading' } | { status: 'missing' } | { status: 'error'; message: string } | { status: 'ok'; data: WeddingBundle }
@@ -141,6 +147,7 @@ export default function WeddingShell() {
 
   const ctx: WeddingContext = { token: adminToken, data: state.data, refresh: load, isDemo, setData, openSetup }
   return (
+    <WeddingCtx.Provider value={ctx}>
     <GuideProvider side={state.data.wedding.side}>
     <Frame
       header={
@@ -151,8 +158,11 @@ export default function WeddingShell() {
       <Outlet context={ctx} />
       <SetupSheet open={setupOpen} onClose={() => setSetupOpen(false)} />
       <Tour open={tourOpen} isDemo={isDemo} onClose={closeTour} onStartPlan={openSetup} />
+      {/* Quick expense "+" on every screen except the layout planner, whose item dock sits there */}
+      {!pathname.startsWith(`${base}/layout`) && <QuickExpense />}
     </Frame>
     </GuideProvider>
+    </WeddingCtx.Provider>
   )
 }
 
@@ -191,7 +201,7 @@ function ShellHeader({ isDemo, onStart, onTour }: { isDemo: boolean; onStart: ()
 /** Art backdrop + sticky header + content column that clears the tab bar / side rail. */
 function Frame({ header, tabs, children }: { header?: ReactNode; tabs?: ReactNode; children: ReactNode }) {
   return (
-    <div className="min-h-dvh pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-10 lg:pl-[8.5rem]">
+    <div className="min-h-dvh pb-[calc(10.5rem+env(safe-area-inset-bottom))] lg:pb-28 lg:pl-[8.5rem]">
       <Backdrop />
       <header
         className="sticky top-0 z-20 px-4 pb-4 pt-[max(env(safe-area-inset-top),0.75rem)] md:px-8"

@@ -1,12 +1,14 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
-import { motion } from 'motion/react'
-import { format } from 'date-fns'
+import { AnimatePresence, motion } from 'motion/react'
+import { format, formatDistanceToNowStrict } from 'date-fns'
 import BudgetRing from '../components/BudgetRing'
 import MoneyInput from '../components/MoneyInput'
 import Sheet from '../components/Sheet'
 import ShaadiCompanion from '../components/ShaadiCompanion'
 import Toast, { useToast, type ToastMsg } from '../components/Toast'
+import { ChipIcon } from '../components/QuickExpense'
+import { readQuick, removeQuick, subscribeQuick } from '../lib/quick'
 import { CATEGORIES, CATEGORY_LABELS, daysUntil, dueLabel, loanLeft, n, savingsPlan, totals } from '../lib/budget'
 import { num, pkr } from '../lib/format'
 import { spring } from '../lib/motion'
@@ -50,9 +52,83 @@ export default function Budget() {
         </div>
       </div>
 
+      {view === 'budget' && <RecentQuick setToast={setToast} />}
       {view === 'budget' ? <BudgetView setToast={setToast} /> : <LoansView setToast={setToast} />}
       <Toast toast={toast} />
     </main>
+  )
+}
+
+/* ================================================================== */
+/* Recent quick expenses (from the floating "+"), with Undo             */
+/* ================================================================== */
+
+function RecentQuick({ setToast }: { setToast: SetToast }) {
+  const { token, data } = useWeddingData()
+  const actions = useBudgetActions()
+  const list = useSyncExternalStore(subscribeQuick, () => readQuick(token), () => [])
+  const [busy, setBusy] = useState<string | null>(null)
+  const now = useNow()
+  const recent = list
+    .map((q) => ({ q, item: data.budget_items.find((b) => b.id === q.id) }))
+    .filter((x): x is { q: (typeof list)[number]; item: BudgetItem } => !!x.item)
+    .slice(0, 5)
+  if (recent.length === 0) return null
+
+  const undo = async (id: string, label: string) => {
+    setBusy(id)
+    try {
+      await actions.deleteItem(id)
+      removeQuick(token, id)
+      setToast({ state: 'relieved', text: `Undone. ${label} is off the budget.` })
+    } catch {
+      setToast(SORRY)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <section className="surface rounded-[2rem] p-4 md:p-5" aria-labelledby="quick-title">
+      <p id="quick-title" className="eyebrow px-1 text-ink/65">
+        Recent quick expenses
+      </p>
+      <ul className="mt-1 divide-y divide-ink/5">
+        <AnimatePresence initial={false}>
+          {recent.map(({ q, item }) => (
+            <motion.li
+              key={q.id}
+              layout
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={spring}
+              className="flex items-center gap-3 overflow-hidden py-2"
+            >
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-maroon/10">
+                <ChipIcon id={q.chip} active={false} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold text-ink">{item.label}</p>
+                <p className="text-sm text-ink/60">
+                  {formatDistanceToNowStrict(Math.min(q.at, now.getTime()), { addSuffix: true })}
+                  {item.event_id ? ` · ${data.events.find((e) => e.id === item.event_id)?.name ?? ''}` : ''}
+                </p>
+              </div>
+              <p className="tabular shrink-0 font-bold text-maroon">{pkr(item.spent)}</p>
+              <button
+                type="button"
+                disabled={busy === q.id}
+                onClick={() => undo(q.id, item.label)}
+                className="tap min-h-11 shrink-0 rounded-full bg-ink/5 px-4 text-sm font-semibold text-ink disabled:opacity-50"
+              >
+                Undo
+              </button>
+            </motion.li>
+          ))}
+        </AnimatePresence>
+      </ul>
+    </section>
   )
 }
 
